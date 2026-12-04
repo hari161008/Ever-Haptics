@@ -5,11 +5,11 @@ plugins {
 }
 
 fun getVersionName(): String {
-    return (System.getenv("GITHUB_REF_NAME") ?: "7.0.0").removePrefix("v")
+    return (System.getenv("GITHUB_REF_NAME") ?: "7.1.0").removePrefix("v")
 }
 
 fun getVersionCode(): Int {
-    return System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 8
+    return System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 9
 }
 
 android {

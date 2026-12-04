@@ -38,7 +38,12 @@ class HapticEngine(context: Context) {
     private data class Candidate(val route: Route, val tier: Tier)
 
     private val candidates: List<Candidate> = buildList {
-        for (tier in Tier.entries) for (route in Route.entries) add(Candidate(route, tier))
+        val preferredRoutes = if (com.hapticks.app.util.SystemHapticHelper.isTouchHapticEnabled(appContext)) {
+            listOf(Route.TOUCH, Route.ALARM, Route.MEDIA, Route.UNSPECIFIED)
+        } else {
+            listOf(Route.ALARM, Route.TOUCH, Route.MEDIA, Route.UNSPECIFIED)
+        }
+        for (tier in Tier.entries) for (route in preferredRoutes) add(Candidate(route, tier))
     }
 
     private val attributes: Map<Route, VibrationAttributes?> = mapOf(

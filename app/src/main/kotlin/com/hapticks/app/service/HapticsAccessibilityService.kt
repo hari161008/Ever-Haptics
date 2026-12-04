@@ -56,11 +56,10 @@ class HapticsAccessibilityService : AccessibilityService() {
     @Volatile private var lastKeyboardHapticMs: Long = 0L
     private val keyboardDebounceMs = 30L
 
-    // Status bar expand/collapse tracking via window list diff
+    // Status bar expand/collapse tracking
     @Volatile private var statusBarExpanded = false
     @Volatile private var lastStatusBarHapticMs = 0L
-    @Volatile private var knownSystemWindowIds = emptySet<Int>()
-    private val STATUS_BAR_DEBOUNCE_MS = 400L
+    private val STATUS_BAR_DEBOUNCE_MS = 350L
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -68,9 +67,6 @@ class HapticsAccessibilityService : AccessibilityService() {
         engine = app.hapticEngine
         audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         applyEventMask(HapticsSettings.Default)
-        knownSystemWindowIds = windows
-            ?.filter { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_SYSTEM }
-            ?.map { it.id }?.toSet() ?: emptySet()
         settingsJob = app.preferences.settings
             .distinctUntilChanged()
             .onEach { snapshot ->
@@ -298,46 +294,14 @@ class HapticsAccessibilityService : AccessibilityService() {
                         playCustomOrPattern(s.navBarHapticCustomSequence) { engine.play(s.navBarHapticPattern, s.navBarHapticIntensity, 0L) }
                     }
                 }
+                if (s.statusBarHapticEnabled && (s.statusBarExpandEnabled || s.statusBarCollapseEnabled)) {
+                    checkStatusBarShadeState(s, ev)
+                }
             }
 
             AccessibilityEvent.TYPE_WINDOWS_CHANGED -> {
                 if (s.statusBarHapticEnabled && (s.statusBarExpandEnabled || s.statusBarCollapseEnabled)) {
-                    val allWindows = windows ?: return
-                    val screenWidth = resources.displayMetrics.widthPixels
-                    val currentIds = allWindows
-                        .filter { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_SYSTEM }
-                        .map { it.id }.toSet()
-                    val prev = knownSystemWindowIds
-                    knownSystemWindowIds = currentIds
-                    if (prev.isEmpty()) return
-                    val addedIds = currentIds - prev
-                    val removedIds = prev - currentIds
-                    val now = System.currentTimeMillis()
-                    if (addedIds.isNotEmpty() && !statusBarExpanded && now - lastStatusBarHapticMs >= STATUS_BAR_DEBOUNCE_MS) {
-                        // Only fire if the new window is wide enough to be a shade (not volume panel etc.)
-                        val isShade = allWindows.filter { it.id in addedIds }
-                            .any { w ->
-                                val b = android.graphics.Rect()
-                                w.getBoundsInScreen(b)
-                                b.width() >= screenWidth / 2
-                            }
-                        if (isShade) {
-                            statusBarExpanded = true
-                            lastStatusBarHapticMs = now
-                            if (s.statusBarExpandEnabled)
-                                playCustomOrPattern(s.statusBarExpandCustomSequence) {
-                                    engine.play(s.statusBarExpandPattern, s.statusBarExpandIntensity)
-                                }
-                        }
-                    }
-                    if (removedIds.isNotEmpty() && statusBarExpanded && now - lastStatusBarHapticMs >= STATUS_BAR_DEBOUNCE_MS) {
-                        statusBarExpanded = false
-                        lastStatusBarHapticMs = now
-                        if (s.statusBarCollapseEnabled)
-                            playCustomOrPattern(s.statusBarCollapseCustomSequence) {
-                                engine.play(s.statusBarCollapsePattern, s.statusBarCollapseIntensity)
-                            }
-                    }
+                    checkStatusBarShadeState(s, ev)
                 }
             }
 
@@ -384,6 +348,59 @@ class HapticsAccessibilityService : AccessibilityService() {
         super.onDestroy()
     }
 
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        statusBarExpanded = false
+    }
+
+    private fun checkStatusBarShadeState(s: HapticsSettings, ev: AccessibilityEvent? = null) {
+        val metrics = resources.displayMetrics
+        val screenWidth = metrics.widthPixels
+        val screenHeight = metrics.heightPixels
+        val resourceId = resources.getIdentifier("status_bar_height", "dimen", "android")
+        val statusBarHeight = if (resourceId > 0) resources.getDimensionPixelSize(resourceId) else 100
+
+        val allWindows = windows
+        val isShadeExpanded = allWindows?.any { w ->
+            if (w.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_SYSTEM) {
+                val b = android.graphics.Rect()
+                w.getBoundsInScreen(b)
+                b.width() >= screenWidth * 0.5 && b.top <= (statusBarHeight + 60) && b.bottom >= (screenHeight * 0.30f)
+            } else false
+        } ?: false
+
+        val className = ev?.className?.toString() ?: ""
+        val isSystemUi = ev?.packageName == "com.android.systemui"
+        val isSystemUiShadeEvent = isSystemUi && (
+            className.contains("NotificationShade", ignoreCase = true) ||
+            className.contains("StatusBarWindow", ignoreCase = true) ||
+            className.contains("Panel", ignoreCase = true) ||
+            className.contains("QuickSettings", ignoreCase = true) ||
+            className.contains("TrackingView", ignoreCase = true)
+        )
+
+        val now = System.currentTimeMillis()
+        if (now - lastStatusBarHapticMs < STATUS_BAR_DEBOUNCE_MS) return
+
+        if (!statusBarExpanded && (isShadeExpanded || isSystemUiShadeEvent)) {
+            statusBarExpanded = true
+            lastStatusBarHapticMs = now
+            if (s.statusBarExpandEnabled) {
+                playCustomOrPattern(s.statusBarExpandCustomSequence) {
+                    engine.play(s.statusBarExpandPattern, s.statusBarExpandIntensity)
+                }
+            }
+        } else if (statusBarExpanded && (!isShadeExpanded || (!isSystemUi && ev?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && !className.isNullOrBlank()))) {
+            statusBarExpanded = false
+            lastStatusBarHapticMs = now
+            if (s.statusBarCollapseEnabled) {
+                playCustomOrPattern(s.statusBarCollapseCustomSequence) {
+                    engine.play(s.statusBarCollapsePattern, s.statusBarCollapseIntensity)
+                }
+            }
+        }
+    }
+
     private fun applyEventMask(settings: HapticsSettings) {
         val info = serviceInfo ?: return
         var mask = InteractableViewHaptics.eventTypeMask(settings)
@@ -391,7 +408,7 @@ class HapticsAccessibilityService : AccessibilityService() {
         if (settings.navBarHapticEnabled) mask = mask or AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
         if (settings.keyboardHapticEnabled) mask = mask or AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED or AccessibilityEvent.TYPE_VIEW_CLICKED
         if (settings.statusBarHapticEnabled && (settings.statusBarExpandEnabled || settings.statusBarCollapseEnabled))
-            mask = mask or AccessibilityEvent.TYPE_WINDOWS_CHANGED
+            mask = mask or AccessibilityEvent.TYPE_WINDOWS_CHANGED or AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
         if (mask == 0) mask = AccessibilityEvent.TYPE_VIEW_CLICKED
         if (info.eventTypes == mask) return
         info.eventTypes = mask; serviceInfo = info

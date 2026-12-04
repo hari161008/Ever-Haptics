@@ -13,6 +13,7 @@ import android.util.Log
 import com.hapticks.app.HapticksApp
 import com.hapticks.app.haptics.CustomHapticSequence
 import com.hapticks.app.haptics.HapticPattern
+import com.hapticks.app.util.SystemHapticHelper
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
 import java.util.concurrent.atomic.AtomicLong
@@ -32,9 +33,8 @@ class NotificationHapticService : NotificationListenerService() {
             @Suppress("DEPRECATION") getSystemService(VIBRATOR_SERVICE) as Vibrator
         }
     }
-    private val ringtoneAttrs: VibrationAttributes by lazy { VibrationAttributes.createForUsage(VibrationAttributes.USAGE_RINGTONE) }
-    private val notifAttrs: VibrationAttributes by lazy { VibrationAttributes.createForUsage(VibrationAttributes.USAGE_NOTIFICATION) }
-    private val alarmAttrs: VibrationAttributes by lazy { VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM) }
+    private fun resolveAttrs(primaryUsage: Int): VibrationAttributes =
+        SystemHapticHelper.resolveVibrationAttributes(this, primaryUsage)
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         val notification = sbn.notification ?: return
@@ -50,13 +50,14 @@ class NotificationHapticService : NotificationListenerService() {
                 category == Notification.CATEGORY_CALL || isIncomingCallNotification(sbn) -> {
                     if (!settings.callHapticEnabled) return@launch
                     repeatingJobs[sbn.key]?.cancel()
+                    val attrs = resolveAttrs(VibrationAttributes.USAGE_RINGTONE)
                     if (settings.callHapticAuto) {
-                        startAutoVisualizer(sbn.key, settings.callAutoSensitivity, settings.callAutoStrength, ringtoneAttrs)
+                        startAutoVisualizer(sbn.key, settings.callAutoSensitivity, settings.callAutoStrength, attrs)
                     } else {
                         stopAutoVisualizer(sbn.key)
                         repeatingJobs[sbn.key] = launch {
                             while (isActive) {
-                                fireHaptic(settings.callHapticPattern, settings.callHapticIntensity, settings.callHapticCustomSequence, ringtoneAttrs)
+                                fireHaptic(settings.callHapticPattern, settings.callHapticIntensity, settings.callHapticCustomSequence, attrs)
                                 val d = if (!settings.callHapticCustomSequence.isEmpty) settings.callHapticCustomSequence.durationMs + 800L else 1500L
                                 delay(d.coerceAtLeast(1200L))
                             }
@@ -66,13 +67,14 @@ class NotificationHapticService : NotificationListenerService() {
                 category == Notification.CATEGORY_ALARM -> {
                     if (!settings.alarmHapticEnabled) return@launch
                     repeatingJobs[sbn.key]?.cancel()
+                    val attrs = resolveAttrs(VibrationAttributes.USAGE_ALARM)
                     if (settings.alarmHapticAuto) {
-                        startAutoVisualizer(sbn.key, settings.alarmAutoSensitivity, settings.alarmAutoStrength, alarmAttrs)
+                        startAutoVisualizer(sbn.key, settings.alarmAutoSensitivity, settings.alarmAutoStrength, attrs)
                     } else {
                         stopAutoVisualizer(sbn.key)
                         repeatingJobs[sbn.key] = launch {
                             while (isActive) {
-                                fireHaptic(settings.alarmHapticPattern, settings.alarmHapticIntensity, settings.alarmHapticCustomSequence, alarmAttrs)
+                                fireHaptic(settings.alarmHapticPattern, settings.alarmHapticIntensity, settings.alarmHapticCustomSequence, attrs)
                                 val d = if (!settings.alarmHapticCustomSequence.isEmpty) settings.alarmHapticCustomSequence.durationMs + 600L else 2000L
                                 delay(d.coerceAtLeast(1500L))
                             }
@@ -86,7 +88,8 @@ class NotificationHapticService : NotificationListenerService() {
                         val isGroupChild = (notification.flags and Notification.FLAG_GROUP_SUMMARY == 0) && notification.group != null
                         if (isGroupChild) return@launch
                     }
-                    fireHaptic(settings.notifHapticPattern, settings.notifHapticIntensity, settings.notifHapticCustomSequence, notifAttrs)
+                    val attrs = resolveAttrs(VibrationAttributes.USAGE_NOTIFICATION)
+                    fireHaptic(settings.notifHapticPattern, settings.notifHapticIntensity, settings.notifHapticCustomSequence, attrs)
                 }
             }
         }
