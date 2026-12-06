@@ -32,6 +32,7 @@ import com.hapticks.app.ui.haptics.ProvideHapticksEdgeOverscrollHaptics
 import com.hapticks.app.ui.screens.AppExclusionsScreen
 import com.hapticks.app.ui.screens.CustomFontScreen
 import com.hapticks.app.ui.screens.HomeScreen
+import com.hapticks.app.ui.screens.PrivacyPolicyWebViewScreen
 import com.hapticks.app.ui.screens.RateReviewWebViewScreen
 import com.hapticks.app.ui.screens.ReviewsWebViewScreen
 import com.hapticks.app.ui.screens.SettingsScreen
@@ -191,6 +192,7 @@ class MainActivity : ComponentActivity() {
                                                 onOpenExploreApps = { push(Route.EXPLORE_APPS_WEBVIEW) },
                                                 onOpenUpdates = { push(Route.UPDATES) },
                                                 onOpenFonts = { push(Route.FONTS) },
+                                                onOpenPrivacyPolicy = { push(Route.PRIVACY_POLICY_WEBVIEW) },
                                                 onRestoreAllSettings = viewModel::restoreAllSettings,
                                             )
 
@@ -448,6 +450,12 @@ class MainActivity : ComponentActivity() {
                                     )
                                 }
 
+                                Route.PRIVACY_POLICY_WEBVIEW -> {
+                                    PrivacyPolicyWebViewScreen(
+                                        onBack = { pop() },
+                                    )
+                                }
+
                                 Route.EXPLORE_APPS_WEBVIEW -> {
                                     AppFeatures.ExploreAppsRouteScreen(
                                         onBack = { pop() },
@@ -525,6 +533,7 @@ class MainActivity : ComponentActivity() {
         CALL_AUTO_HAPTICS, ALARM_AUTO_HAPTICS,
         RATE_REVIEW_WEBVIEW,
         REVIEWS_WEBVIEW,
+        PRIVACY_POLICY_WEBVIEW,
         EXPLORE_APPS_WEBVIEW,
         UPDATES,
         FONTS

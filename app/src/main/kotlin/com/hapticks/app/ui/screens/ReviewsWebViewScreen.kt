@@ -37,12 +37,49 @@ import com.hapticks.app.ui.components.PetalContainedLoadingIndicator
 private val REVIEWS_URL = if (AppFeatures.isPlayStore) {
     "https://hariprabhu.com/playstore/ever-haptics/"
 } else {
-    "https://hari161008.github.io/Website-For-Everlasting-Android-Tweak/Ratings%20Reviews/Ever%20Haptics/Ever_Haptics.html"
+    "https://hariprabhu.com/Ever-Haptics/"
+}
+
+private const val PRIVACY_POLICY_URL =
+    "https://hariprabhu.com/playstore/ever-haptics/privacy-policy/"
+
+@Composable
+fun ReviewsWebViewScreen(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    InAppWebViewScreen(
+        url = REVIEWS_URL,
+        errorLabel = "Unable to load reviews",
+        shareSubject = "Ever Haptics Reviews",
+        shareChooserTitle = "Share Reviews",
+        onBack = onBack,
+        modifier = modifier,
+    )
+}
+
+@Composable
+fun PrivacyPolicyWebViewScreen(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    InAppWebViewScreen(
+        url = PRIVACY_POLICY_URL,
+        errorLabel = "Unable to load privacy policy",
+        shareSubject = "Ever Haptics Privacy Policy",
+        shareChooserTitle = "Share Privacy Policy",
+        onBack = onBack,
+        modifier = modifier,
+    )
 }
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun ReviewsWebViewScreen(
+private fun InAppWebViewScreen(
+    url: String,
+    errorLabel: String,
+    shareSubject: String,
+    shareChooserTitle: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -118,7 +155,7 @@ fun ReviewsWebViewScreen(
                             }
                         }
                         webChromeClient = WebChromeClient()
-                        loadUrl(REVIEWS_URL)
+                        loadUrl(url)
                         webViewRef = this
                     }
                 },
@@ -151,7 +188,7 @@ fun ReviewsWebViewScreen(
                 )
                 Spacer(Modifier.height(16.dp))
                 Text(
-                    text = "Unable to load reviews",
+                    text = errorLabel,
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -175,7 +212,7 @@ fun ReviewsWebViewScreen(
                     PetalButton(
                         onClick = {
                             try {
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(REVIEWS_URL)).apply {
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
                                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                 }
                                 context.startActivity(intent)
@@ -218,10 +255,10 @@ fun ReviewsWebViewScreen(
                 onClick = {
                     val shareIntent = Intent(Intent.ACTION_SEND).apply {
                         type = "text/plain"
-                        putExtra(Intent.EXTRA_SUBJECT, "Ever Haptics Reviews")
-                        putExtra(Intent.EXTRA_TEXT, REVIEWS_URL)
+                        putExtra(Intent.EXTRA_SUBJECT, shareSubject)
+                        putExtra(Intent.EXTRA_TEXT, url)
                     }
-                    context.startActivity(Intent.createChooser(shareIntent, "Share Reviews"))
+                    context.startActivity(Intent.createChooser(shareIntent, shareChooserTitle))
                 },
                 shape = CircleShape,
                 containerColor = MaterialTheme.colorScheme.secondaryContainer,

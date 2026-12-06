@@ -117,6 +117,7 @@ fun SettingsScreen(
     onOpenExploreApps: () -> Unit = {},
     onOpenUpdates: () -> Unit = {},
     onOpenFonts: () -> Unit = {},
+    onOpenPrivacyPolicy: () -> Unit = {},
     onRestoreAllSettings: (HapticsSettings) -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -549,7 +550,7 @@ fun SettingsScreen(
                             position = position,
                             badgeShape = PetalMaterialShapes.Clover4Leaf,
                             variant = PetalBadgeVariant.SECONDARY,
-                            onClick = { openUrl("https://hariprabhu.com/playstore/ever-haptics/privacy-policy/") },
+                            onClick = onOpenPrivacyPolicy,
                         )
                     }
                 }

@@ -98,7 +98,7 @@ GitHub: [Download](https://github.com/hari161008/Ever-Haptics/releases/latest) �
 
 ### 1. 👆 Feel Every Tap <br><br>
 Brings crisp, responsive haptic sensations to taps, cards, switches, and toggles across apps and Android system UI.
-<br><br>
+
 1. 🎛️ **6 Preset Patterns** – Click, Tick, Heavy, Double, Soft Bump, Double Tick.
 2. 🎚️ **Waveform Intensity** – Independent vibration strength slider.
 3. 🥁 **Custom Beat Recording** – Tap your own live rhythm customizer.
@@ -108,7 +108,7 @@ Brings crisp, responsive haptic sensations to taps, cards, switches, and toggles
 
 ### 2. 🌀 Tactile Scrolling <br><br>
 Subtle, rhythmic feedback as your finger glides through lists, pagers, and feeds.
-<br><br>
+
 5. ↔️ **Vertical & Horizontal** – Works on carousels, lists, and pagers.
 6. 📏 **Interval Density** – Tune pulse distance from 0.2 cm to 10 cm.
 7. 🎚️ **Independent Pulse Strength** – Tailor intensity specifically for scrolls.
@@ -118,7 +118,7 @@ Subtle, rhythmic feedback as your finger glides through lists, pagers, and feeds
 
 ### 3. ⚡ Charging & Power Haptics <br><br>
 Satisfying tactile confirmations for essential device events.
-<br><br>
+
 9. 🔌 **Connect & Disconnect** – Distinct feedback when plugging or unplugging.
 10. 🔘 **Hardware Buttons** – Volume up/down and power key haptics.
 11. ☀️ **Brightness Slider** – Subtle tick for fine display adjustments.
@@ -128,7 +128,7 @@ Satisfying tactile confirmations for essential device events.
 
 ### 4. 🎶 Live Sound & Alert Haptics <br><br>
 Synchronize vibrations with audio beats and incoming notifications.
-<br><br>
+
 13. 🎵 **Audio Beat Detection** – In-device audio, microphone, or combined.
 14. 🔔 **Ringtone & Alarm Sync** – Vibrate to your ringtones and alarm audio.
 15. 📩 **Notification Haptics** – Dedicated pulses for incoming app alerts.
@@ -138,7 +138,7 @@ Synchronize vibrations with audio beats and incoming notifications.
 
 ### 5. 🎨 Material 3 Expressive Architecture <br><br>
 Ever Haptics is crafted using modern Android development practices and the latest Material 3 Expressive guidelines:
-<br><br>
+
 17. 🧩 **Connected Group Containment** – Feature items belong to contextual shape groups with smooth rounded boundaries (`PetalContainments`, `PetalGroups`).
 18. 🎚️ **Interactive Morphing Controls** – Tactile sliders with dynamic spring physics and live feedback on interaction.
 19. 🔙 **Predictive Back Navigation** – Seamless Android 14+ predictive back transitions and expressive screen dismiss animations.
