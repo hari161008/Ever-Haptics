@@ -7,6 +7,7 @@ import com.hapticks.app.util.AppVersion
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -18,6 +19,8 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -29,12 +32,18 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
@@ -164,6 +173,30 @@ fun SettingsScreen(
     var pendingRestoreInfo by remember { mutableStateOf<BackupInfo?>(null) }
     var showRestoreDialog by remember { mutableStateOf(false) }
     var donateDialogTarget by remember { mutableStateOf<DonateDialogTarget?>(null) }
+    val donateBringIntoViewRequester = remember { BringIntoViewRequester() }
+    var donateHighlightTrigger by remember { mutableIntStateOf(0) }
+    val donateHighlightAlpha = remember { Animatable(0f) }
+    var donateSize by remember { mutableStateOf(IntSize.Zero) }
+    val donateExtraBottomPx = with(LocalDensity.current) { 112.dp.toPx() }
+    val donateHighlightColor = MaterialTheme.colorScheme.primary
+
+    LaunchedEffect(donateHighlightTrigger) {
+        if (donateHighlightTrigger > 0) {
+            val rect = if (donateSize.width > 0 && donateSize.height > 0) {
+                Rect(
+                    0f,
+                    0f,
+                    donateSize.width.toFloat(),
+                    donateSize.height.toFloat() + donateExtraBottomPx,
+                )
+            } else {
+                null
+            }
+            donateBringIntoViewRequester.bringIntoView(rect)
+            donateHighlightAlpha.snapTo(1f)
+            donateHighlightAlpha.animateTo(0f, animationSpec = tween(1200))
+        }
+    }
 
     val saveBackupLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/zip")
@@ -331,7 +364,7 @@ fun SettingsScreen(
                             position = position,
                             badgeShape = PetalMaterialShapes.Heart,
                             variant = PetalBadgeVariant.ERROR,
-                            onClick = { donateDialogTarget = DonateDialogTarget.DONATE },
+                            onClick = { donateHighlightTrigger++ },
                         )
                     }
                 }
@@ -543,6 +576,25 @@ fun SettingsScreen(
 
                 if (AppFeatures.isDonationAvailable) {
                     DonateContainer(
+                        modifier = Modifier
+                            .bringIntoViewRequester(donateBringIntoViewRequester)
+                            .onSizeChanged { donateSize = it }
+                            .drawWithContent {
+                                drawContent()
+                                val alpha = donateHighlightAlpha.value
+                                if (alpha > 0f) {
+                                    val radius = 32.dp.toPx()
+                                    drawRoundRect(
+                                        color = donateHighlightColor.copy(alpha = 0.28f * alpha),
+                                        cornerRadius = CornerRadius(radius, radius),
+                                    )
+                                    drawRoundRect(
+                                        color = donateHighlightColor.copy(alpha = 0.75f * alpha),
+                                        cornerRadius = CornerRadius(radius, radius),
+                                        style = Stroke(width = 2.5.dp.toPx()),
+                                    )
+                                }
+                            },
                         onDonateClick = { donateDialogTarget = DonateDialogTarget.DONATE },
                         onBuyMeACoffeeClick = { donateDialogTarget = DonateDialogTarget.BUY_ME_A_COFFEE },
                         onGitHubSponsorClick = { donateDialogTarget = DonateDialogTarget.GITHUB_SPONSOR },
@@ -560,6 +612,17 @@ fun SettingsScreen(
                             badgeShape = PetalMaterialShapes.Burst,
                             variant = PetalBadgeVariant.SECONDARY,
                             onClick = { openUrl("https://github.com/hari161008/Ever-Haptics") },
+                        )
+                    }
+                    row { position ->
+                        PetalGroupRow(
+                            icon = Icons.Rounded.Notifications,
+                            title = "Telegram App Updates & Announcements Channel",
+                            subtitle = "Only Announcements & App Updates",
+                            position = position,
+                            badgeShape = PetalMaterialShapes.Cookie6Sided,
+                            variant = PetalBadgeVariant.PRIMARY,
+                            onClick = { openUrl("https://t.me/EverlastingProjects") },
                         )
                     }
                     row { position ->

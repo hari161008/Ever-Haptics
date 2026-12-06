@@ -145,6 +145,17 @@ object BackupManager {
         cfg.put("navBarHapticIntensity", settings.navBarHapticIntensity.toDouble())
         cfg.put("navBarHapticCustomSequence", serializeBeats(settings.navBarHapticCustomSequence))
 
+        // Edge Back Gesture
+        cfg.put("edgeBackEnabled", settings.edgeBackEnabled)
+        cfg.put("edgeBackSide", settings.edgeBackSide.name)
+        cfg.put("edgeBackWidthDp", settings.edgeBackWidthDp.toDouble())
+        cfg.put("edgeBackSwipeDistanceDp", settings.edgeBackSwipeDistanceDp.toDouble())
+        cfg.put("edgeBackHeightFraction", settings.edgeBackHeightFraction.toDouble())
+        cfg.put("edgeBackVerticalPosition", settings.edgeBackVerticalPosition.toDouble())
+        cfg.put("edgeBackPattern", settings.edgeBackPattern.name)
+        cfg.put("edgeBackIntensity", settings.edgeBackIntensity.toDouble())
+        cfg.put("edgeBackCustomSequence", serializeBeats(settings.edgeBackCustomSequence))
+
         // Status Bar
         cfg.put("statusBarHapticEnabled", settings.statusBarHapticEnabled)
         cfg.put("statusBarExpandEnabled", settings.statusBarExpandEnabled)
@@ -283,6 +294,16 @@ object BackupManager {
                 navBarHapticIntensity = optFloat("navBarHapticIntensity", 0.8f).coerceIn(0f, 1f),
                 navBarHapticCustomSequence = parseBeats(cfg.optJSONArray("navBarHapticCustomSequence")),
 
+                edgeBackEnabled = cfg.optBoolean("edgeBackEnabled", false),
+                edgeBackSide = try { com.hapticks.app.data.EdgeBackSide.valueOf(cfg.optString("edgeBackSide", com.hapticks.app.data.EdgeBackSide.BOTH.name)) } catch (_: Exception) { com.hapticks.app.data.EdgeBackSide.BOTH },
+                edgeBackWidthDp = optFloat("edgeBackWidthDp", 28f).coerceIn(HapticsSettings.MIN_EDGE_BACK_WIDTH_DP, HapticsSettings.MAX_EDGE_BACK_WIDTH_DP),
+                edgeBackSwipeDistanceDp = optFloat("edgeBackSwipeDistanceDp", 32f).coerceIn(HapticsSettings.MIN_EDGE_BACK_SWIPE_DP, HapticsSettings.MAX_EDGE_BACK_SWIPE_DP),
+                edgeBackHeightFraction = optFloat("edgeBackHeightFraction", 0.80f).coerceIn(HapticsSettings.MIN_EDGE_BACK_HEIGHT_FRACTION, HapticsSettings.MAX_EDGE_BACK_HEIGHT_FRACTION),
+                edgeBackVerticalPosition = optFloat("edgeBackVerticalPosition", 0.50f).coerceIn(0f, 1f),
+                edgeBackPattern = optPattern("edgeBackPattern", HapticPattern.CLICK),
+                edgeBackIntensity = optFloat("edgeBackIntensity", 0.8f).coerceIn(0f, 1f),
+                edgeBackCustomSequence = parseBeats(cfg.optJSONArray("edgeBackCustomSequence")),
+
                 statusBarHapticEnabled = cfg.optBoolean("statusBarHapticEnabled", false),
                 statusBarExpandEnabled = cfg.optBoolean("statusBarExpandEnabled", false),
                 statusBarExpandPattern = optPattern("statusBarExpandPattern", HapticPattern.TICK),
@@ -368,6 +389,7 @@ object BackupManager {
             if (settings.powerHapticEnabled) count++
             if (settings.brightnessHapticEnabled) count++
             if (settings.navBarHapticEnabled) count++
+            if (settings.edgeBackEnabled) count++
             if (settings.statusBarHapticEnabled) count++
             if (settings.unlockHapticEnabled) count++
             if (settings.keyboardHapticEnabled) count++

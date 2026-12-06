@@ -314,7 +314,7 @@ fun DonateOptionDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(4.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     PetalGroupRow(
                         icon = Icons.Outlined.OpenInBrowser,
                         title = "Open in Phone Browser",
@@ -322,6 +322,7 @@ fun DonateOptionDialog(
                         position = PetalGroupPosition.TOP,
                         badgeShape = PetalMaterialShapes.Cookie9Sided,
                         variant = PetalBadgeVariant.PRIMARY,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                         onClick = onOpenBrowser,
                     )
                     PetalGroupRow(
@@ -331,6 +332,7 @@ fun DonateOptionDialog(
                         position = PetalGroupPosition.BOTTOM,
                         badgeShape = PetalMaterialShapes.Sunny,
                         variant = PetalBadgeVariant.SECONDARY,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                         onClick = onOpenInApp,
                     )
                 }

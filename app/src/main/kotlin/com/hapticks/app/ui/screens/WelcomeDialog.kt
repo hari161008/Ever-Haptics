@@ -23,6 +23,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.Forum
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.NewReleases
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Send
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material3.Icon
@@ -60,6 +63,52 @@ import com.hapticks.app.ui.theme.PetalMaterialShapes
 /** First-launch welcome: Material 3 Expressive dialog with a shaped hero and connected info tiles. */
 @Composable
 fun WelcomeDialog(onDismiss: () -> Unit) {
+    WelcomeFlowDialog(
+        heroIcon = PetalIcons.Vibration,
+        title = "Welcome to Ever Haptics",
+        body = "You can support me only by joining my Telegram Channel and the App Support Group via Settings > About",
+        tags = listOf(
+            Triple(Icons.Rounded.Campaign, "Announcements & Updates", PetalMaterialShapes.Cookie6Sided),
+            Triple(Icons.Rounded.BugReport, "Bug Fixes & Feature Requests", PetalMaterialShapes.Sunny),
+            Triple(Icons.Rounded.Forum, "Support", PetalMaterialShapes.Clover4Leaf),
+        ),
+        dismissText = "Continue",
+        joinText = "Join",
+        joinUrl = "https://t.me/EverlastingAndroidTweak",
+        onDismiss = onDismiss,
+    )
+}
+
+/** First-launch Telegram App Updates & Announcements Channel dialog shown right after [WelcomeDialog]. */
+@Composable
+fun TelegramChannelDialog(onDismiss: () -> Unit) {
+    WelcomeFlowDialog(
+        heroIcon = Icons.Rounded.Notifications,
+        title = "Join the Channel",
+        body = "We have created a Telegram channel for App Updates & Announcements. Join to stay up to date with new releases.",
+        tags = listOf(
+            Triple(Icons.Rounded.NewReleases, "App Updates & New Releases", PetalMaterialShapes.Cookie6Sided),
+            Triple(Icons.Rounded.Campaign, "Official Announcements", PetalMaterialShapes.Sunny),
+            Triple(Icons.Rounded.Info, "Also available in Settings > About", PetalMaterialShapes.Clover4Leaf),
+        ),
+        dismissText = "Later",
+        joinText = "Join Channel",
+        joinUrl = "https://t.me/EverlastingProjects",
+        onDismiss = onDismiss,
+    )
+}
+
+@Composable
+private fun WelcomeFlowDialog(
+    heroIcon: ImageVector,
+    title: String,
+    body: String,
+    tags: List<Triple<ImageVector, String, ExpressiveShapeHolder>>,
+    dismissText: String,
+    joinText: String,
+    joinUrl: String,
+    onDismiss: () -> Unit,
+) {
     val context = LocalContext.current
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
@@ -105,7 +154,7 @@ fun WelcomeDialog(onDismiss: () -> Unit) {
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
-                                PetalIcons.Vibration,
+                                heroIcon,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onPrimary,
                                 modifier = Modifier.size(46.dp),
@@ -120,25 +169,20 @@ fun WelcomeDialog(onDismiss: () -> Unit) {
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         Text(
-                            text = "Welcome to Ever Haptics",
+                            text = title,
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
                             textAlign = TextAlign.Center,
                         )
                         Text(
-                            text = "You can support me only by joining my Telegram Channel and the App Support Group via Settings > About",
+                            text = body,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
                             lineHeight = 22.sp,
                         )
 
-                        val tags = listOf(
-                            Triple(Icons.Rounded.Campaign, "Announcements & Updates", PetalMaterialShapes.Cookie6Sided),
-                            Triple(Icons.Rounded.BugReport, "Bug Fixes & Feature Requests", PetalMaterialShapes.Sunny),
-                            Triple(Icons.Rounded.Forum, "Support", PetalMaterialShapes.Clover4Leaf),
-                        )
                         Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             tags.forEachIndexed { index, (icon, label, shape) ->
                                 WelcomeTag(icon, label, shape, petalGroupPositionFor(index, tags.size))
@@ -153,18 +197,20 @@ fun WelcomeDialog(onDismiss: () -> Unit) {
                                 onClick = onDismiss,
                                 style = PetalButtonStyle.TONAL,
                                 modifier = Modifier.weight(1f),
-                            ) { Text("Continue", fontWeight = FontWeight.Medium) }
+                            ) { Text(dismissText, fontWeight = FontWeight.Medium, maxLines = 1) }
 
                             PetalButton(
                                 onClick = {
-                                    context.startActivity(Intent(Intent.ACTION_VIEW, "https://t.me/EverlastingAndroidTweak".toUri()))
+                                    runCatching {
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, joinUrl.toUri()))
+                                    }
                                     onDismiss()
                                 },
                                 modifier = Modifier.weight(1f),
                             ) {
                                 Icon(Icons.Rounded.Send, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Join", fontWeight = FontWeight.SemiBold)
+                                Text(joinText, fontWeight = FontWeight.SemiBold, maxLines = 1)
                             }
                         }
                     }

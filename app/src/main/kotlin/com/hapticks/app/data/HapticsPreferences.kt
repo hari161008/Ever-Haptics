@@ -140,6 +140,15 @@ class HapticsPreferences(context: Context) {
                 navBarHapticPattern = HapticPattern.fromStorageKey(prefs[Keys.NAVBAR_HAPTIC_PATTERN]).takeIf { prefs.contains(Keys.NAVBAR_HAPTIC_PATTERN) } ?: HapticsSettings.Default.navBarHapticPattern,
                 navBarHapticIntensity = (prefs[Keys.NAVBAR_HAPTIC_INTENSITY] ?: HapticsSettings.Default.navBarHapticIntensity).coerceIn(0f, 1f),
                 navBarHapticCustomSequence = parseCustomSequence(prefs[Keys.NAVBAR_HAPTIC_CUSTOM_SEQUENCE]),
+                edgeBackEnabled = prefs[Keys.EDGE_BACK_ENABLED] ?: HapticsSettings.Default.edgeBackEnabled,
+                edgeBackSide = try { EdgeBackSide.valueOf(prefs[Keys.EDGE_BACK_SIDE] ?: HapticsSettings.Default.edgeBackSide.name) } catch (_: Exception) { EdgeBackSide.BOTH },
+                edgeBackWidthDp = (prefs[Keys.EDGE_BACK_WIDTH_DP] ?: HapticsSettings.Default.edgeBackWidthDp).coerceIn(HapticsSettings.MIN_EDGE_BACK_WIDTH_DP, HapticsSettings.MAX_EDGE_BACK_WIDTH_DP),
+                edgeBackSwipeDistanceDp = (prefs[Keys.EDGE_BACK_SWIPE_DISTANCE_DP] ?: HapticsSettings.Default.edgeBackSwipeDistanceDp).coerceIn(HapticsSettings.MIN_EDGE_BACK_SWIPE_DP, HapticsSettings.MAX_EDGE_BACK_SWIPE_DP),
+                edgeBackHeightFraction = (prefs[Keys.EDGE_BACK_HEIGHT_FRACTION] ?: HapticsSettings.Default.edgeBackHeightFraction).coerceIn(HapticsSettings.MIN_EDGE_BACK_HEIGHT_FRACTION, HapticsSettings.MAX_EDGE_BACK_HEIGHT_FRACTION),
+                edgeBackVerticalPosition = (prefs[Keys.EDGE_BACK_VERTICAL_POSITION] ?: HapticsSettings.Default.edgeBackVerticalPosition).coerceIn(0f, 1f),
+                edgeBackPattern = HapticPattern.fromStorageKey(prefs[Keys.EDGE_BACK_PATTERN]).takeIf { prefs.contains(Keys.EDGE_BACK_PATTERN) } ?: HapticsSettings.Default.edgeBackPattern,
+                edgeBackIntensity = (prefs[Keys.EDGE_BACK_INTENSITY] ?: HapticsSettings.Default.edgeBackIntensity).coerceIn(0f, 1f),
+                edgeBackCustomSequence = parseCustomSequence(prefs[Keys.EDGE_BACK_CUSTOM_SEQUENCE]),
                 statusBarHapticEnabled = prefs[Keys.STATUSBAR_HAPTIC_ENABLED] ?: HapticsSettings.Default.statusBarHapticEnabled,
                 statusBarExpandEnabled = prefs[Keys.STATUSBAR_EXPAND_ENABLED] ?: HapticsSettings.Default.statusBarExpandEnabled,
                 statusBarExpandPattern = HapticPattern.fromStorageKey(prefs[Keys.STATUSBAR_EXPAND_PATTERN]).takeIf { prefs.contains(Keys.STATUSBAR_EXPAND_PATTERN) } ?: HapticsSettings.Default.statusBarExpandPattern,
@@ -196,6 +205,7 @@ class HapticsPreferences(context: Context) {
                 musicHapticsSensitivity = (prefs[Keys.MUSIC_HAPTICS_SENSITIVITY] ?: HapticsSettings.Default.musicHapticsSensitivity).coerceIn(0f, 1f),
                 musicHapticsStrength = (prefs[Keys.MUSIC_HAPTICS_STRENGTH] ?: HapticsSettings.Default.musicHapticsStrength).coerceIn(0f, 1f),
                 hasSeenWelcome = prefs[Keys.HAS_SEEN_WELCOME] ?: HapticsSettings.Default.hasSeenWelcome,
+                hasSeenTelegramChannel = prefs[Keys.HAS_SEEN_TELEGRAM_CHANNEL] ?: HapticsSettings.Default.hasSeenTelegramChannel,
             )
         }
 
@@ -255,6 +265,15 @@ class HapticsPreferences(context: Context) {
     suspend fun setNavBarHapticPattern(pattern: HapticPattern) = edit { it[Keys.NAVBAR_HAPTIC_PATTERN] = pattern.name }
     suspend fun setNavBarHapticIntensity(intensity: Float) = edit { it[Keys.NAVBAR_HAPTIC_INTENSITY] = intensity.coerceIn(0f, 1f) }
     suspend fun setNavBarHapticCustomSequence(seq: CustomHapticSequence) = edit { it[Keys.NAVBAR_HAPTIC_CUSTOM_SEQUENCE] = serializeCustomSequence(seq) }
+    suspend fun setEdgeBackEnabled(enabled: Boolean) = edit { it[Keys.EDGE_BACK_ENABLED] = enabled }
+    suspend fun setEdgeBackSide(side: EdgeBackSide) = edit { it[Keys.EDGE_BACK_SIDE] = side.name }
+    suspend fun setEdgeBackWidthDp(widthDp: Float) = edit { it[Keys.EDGE_BACK_WIDTH_DP] = widthDp.coerceIn(HapticsSettings.MIN_EDGE_BACK_WIDTH_DP, HapticsSettings.MAX_EDGE_BACK_WIDTH_DP) }
+    suspend fun setEdgeBackSwipeDistanceDp(distDp: Float) = edit { it[Keys.EDGE_BACK_SWIPE_DISTANCE_DP] = distDp.coerceIn(HapticsSettings.MIN_EDGE_BACK_SWIPE_DP, HapticsSettings.MAX_EDGE_BACK_SWIPE_DP) }
+    suspend fun setEdgeBackHeightFraction(fraction: Float) = edit { it[Keys.EDGE_BACK_HEIGHT_FRACTION] = fraction.coerceIn(HapticsSettings.MIN_EDGE_BACK_HEIGHT_FRACTION, HapticsSettings.MAX_EDGE_BACK_HEIGHT_FRACTION) }
+    suspend fun setEdgeBackVerticalPosition(pos: Float) = edit { it[Keys.EDGE_BACK_VERTICAL_POSITION] = pos.coerceIn(0f, 1f) }
+    suspend fun setEdgeBackPattern(pattern: HapticPattern) = edit { it[Keys.EDGE_BACK_PATTERN] = pattern.name }
+    suspend fun setEdgeBackIntensity(intensity: Float) = edit { it[Keys.EDGE_BACK_INTENSITY] = intensity.coerceIn(0f, 1f) }
+    suspend fun setEdgeBackCustomSequence(seq: CustomHapticSequence) = edit { it[Keys.EDGE_BACK_CUSTOM_SEQUENCE] = serializeCustomSequence(seq) }
     suspend fun setStatusBarHapticEnabled(enabled: Boolean) = edit { it[Keys.STATUSBAR_HAPTIC_ENABLED] = enabled }
     suspend fun setStatusBarExpandEnabled(enabled: Boolean) = edit { it[Keys.STATUSBAR_EXPAND_ENABLED] = enabled }
     suspend fun setStatusBarExpandPattern(pattern: HapticPattern) = edit { it[Keys.STATUSBAR_EXPAND_PATTERN] = pattern.name }
@@ -301,6 +320,7 @@ class HapticsPreferences(context: Context) {
     suspend fun setMusicHapticsSensitivity(value: Float) = edit { it[Keys.MUSIC_HAPTICS_SENSITIVITY] = value.coerceIn(0f, 1f) }
     suspend fun setMusicHapticsStrength(value: Float) = edit { it[Keys.MUSIC_HAPTICS_STRENGTH] = value.coerceIn(0f, 1f) }
     suspend fun setHasSeenWelcome(seen: Boolean) = edit { it[Keys.HAS_SEEN_WELCOME] = seen }
+    suspend fun setHasSeenTelegramChannel(seen: Boolean) = edit { it[Keys.HAS_SEEN_TELEGRAM_CHANNEL] = seen }
 
     suspend fun recordAppLaunchAndShouldShowDonate(currentVersion: String): Boolean {
         var shouldShowDonate = false
@@ -379,6 +399,15 @@ class HapticsPreferences(context: Context) {
         p[Keys.NAVBAR_HAPTIC_PATTERN] = settings.navBarHapticPattern.name
         p[Keys.NAVBAR_HAPTIC_INTENSITY] = settings.navBarHapticIntensity
         p[Keys.NAVBAR_HAPTIC_CUSTOM_SEQUENCE] = serializeCustomSequence(settings.navBarHapticCustomSequence)
+        p[Keys.EDGE_BACK_ENABLED] = settings.edgeBackEnabled
+        p[Keys.EDGE_BACK_SIDE] = settings.edgeBackSide.name
+        p[Keys.EDGE_BACK_WIDTH_DP] = settings.edgeBackWidthDp
+        p[Keys.EDGE_BACK_SWIPE_DISTANCE_DP] = settings.edgeBackSwipeDistanceDp
+        p[Keys.EDGE_BACK_HEIGHT_FRACTION] = settings.edgeBackHeightFraction
+        p[Keys.EDGE_BACK_VERTICAL_POSITION] = settings.edgeBackVerticalPosition
+        p[Keys.EDGE_BACK_PATTERN] = settings.edgeBackPattern.name
+        p[Keys.EDGE_BACK_INTENSITY] = settings.edgeBackIntensity
+        p[Keys.EDGE_BACK_CUSTOM_SEQUENCE] = serializeCustomSequence(settings.edgeBackCustomSequence)
         p[Keys.STATUSBAR_HAPTIC_ENABLED] = settings.statusBarHapticEnabled
         p[Keys.STATUSBAR_EXPAND_ENABLED] = settings.statusBarExpandEnabled
         p[Keys.STATUSBAR_EXPAND_PATTERN] = settings.statusBarExpandPattern.name
@@ -495,6 +524,15 @@ class HapticsPreferences(context: Context) {
         val NAVBAR_HAPTIC_PATTERN = stringPreferencesKey("navbar_haptic_pattern")
         val NAVBAR_HAPTIC_INTENSITY = floatPreferencesKey("navbar_haptic_intensity")
         val NAVBAR_HAPTIC_CUSTOM_SEQUENCE = stringPreferencesKey("navbar_haptic_custom_sequence")
+        val EDGE_BACK_ENABLED = booleanPreferencesKey("edge_back_enabled")
+        val EDGE_BACK_SIDE = stringPreferencesKey("edge_back_side")
+        val EDGE_BACK_WIDTH_DP = floatPreferencesKey("edge_back_width_dp")
+        val EDGE_BACK_SWIPE_DISTANCE_DP = floatPreferencesKey("edge_back_swipe_distance_dp")
+        val EDGE_BACK_HEIGHT_FRACTION = floatPreferencesKey("edge_back_height_fraction")
+        val EDGE_BACK_VERTICAL_POSITION = floatPreferencesKey("edge_back_vertical_position")
+        val EDGE_BACK_PATTERN = stringPreferencesKey("edge_back_pattern")
+        val EDGE_BACK_INTENSITY = floatPreferencesKey("edge_back_intensity")
+        val EDGE_BACK_CUSTOM_SEQUENCE = stringPreferencesKey("edge_back_custom_sequence")
         val STATUSBAR_HAPTIC_ENABLED = booleanPreferencesKey("statusbar_haptic_enabled")
         val STATUSBAR_EXPAND_ENABLED = booleanPreferencesKey("statusbar_expand_enabled")
         val STATUSBAR_EXPAND_PATTERN = stringPreferencesKey("statusbar_expand_pattern")
@@ -539,6 +577,7 @@ class HapticsPreferences(context: Context) {
         val MUSIC_HAPTICS_SENSITIVITY = floatPreferencesKey("music_haptics_sensitivity")
         val MUSIC_HAPTICS_STRENGTH = floatPreferencesKey("music_haptics_strength")
         val HAS_SEEN_WELCOME = booleanPreferencesKey("has_seen_welcome")
+        val HAS_SEEN_TELEGRAM_CHANNEL = booleanPreferencesKey("has_seen_telegram_channel")
         val APP_OPEN_COUNT = intPreferencesKey("app_open_count")
         val DONATE_POPUP_SHOWN_INSTALL = booleanPreferencesKey("donate_popup_shown_install")
         val LAST_APP_VERSION = stringPreferencesKey("last_app_version")

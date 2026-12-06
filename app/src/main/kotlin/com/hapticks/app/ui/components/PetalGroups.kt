@@ -270,6 +270,7 @@ fun PetalGroupRow(
     enabled: Boolean = true,
     badgeShape: ExpressiveShapeHolder = PetalMaterialShapes.Cookie6Sided,
     variant: PetalBadgeVariant = PetalBadgeVariant.PRIMARY,
+    containerColor: Color = petalGroupColor(),
     trailing: (@Composable () -> Unit)? = null,
 ) {
     PetalGroupItem(
@@ -277,6 +278,7 @@ fun PetalGroupRow(
         modifier = modifier.alpha(if (enabled) 1f else 0.38f),
         onClick = onClick,
         enabled = enabled,
+        color = containerColor,
     ) {
         Row(
             modifier = Modifier

@@ -34,6 +34,7 @@ import com.hapticks.app.ui.screens.PrivacyPolicyWebViewScreen
 import com.hapticks.app.ui.screens.RateReviewWebViewScreen
 import com.hapticks.app.ui.screens.ReviewsWebViewScreen
 import com.hapticks.app.ui.screens.SettingsScreen
+import com.hapticks.app.ui.screens.TelegramChannelDialog
 import com.hapticks.app.ui.screens.WelcomeDialog
 import com.hapticks.app.ui.screens.autohaptics.AutoHapticsSettingsScreen
 import com.hapticks.app.ui.screens.autohaptics.AutoHapticsType
@@ -132,6 +133,11 @@ class MainActivity : ComponentActivity() {
                         WelcomeDialog(onDismiss = { viewModel.setHasSeenWelcome(true) })
                     }
 
+                    // Telegram App Updates & Announcements Channel dialog — shown right after WelcomeDialog
+                    if (isSettingsLoaded && settings.hasSeenWelcome && !settings.hasSeenTelegramChannel) {
+                        TelegramChannelDialog(onDismiss = { viewModel.setHasSeenTelegramChannel(true) })
+                    }
+
                     var customEditorLabel by remember { mutableStateOf("") }
                     var customEditorSequence by remember { mutableStateOf(CustomHapticSequence()) }
                     var customEditorOnSave by remember { mutableStateOf<(CustomHapticSequence) -> Unit>({}) }
@@ -143,7 +149,7 @@ class MainActivity : ComponentActivity() {
                         push(Route.CUSTOM_HAPTIC_EDITOR)
                     }
 
-                    if (AppFeatures.isUpdaterAvailable && (!isSettingsLoaded || settings.hasSeenWelcome)) {
+                    if (AppFeatures.isUpdaterAvailable && (!isSettingsLoaded || (settings.hasSeenWelcome && settings.hasSeenTelegramChannel))) {
                         pendingUpdateVersion?.let { latestVersion ->
                             AppFeatures.UpdateAvailableDialog(
                                 currentVersion = AppVersion.get(this@MainActivity),
@@ -162,6 +168,7 @@ class MainActivity : ComponentActivity() {
                         showDonatePopupOnLaunch &&
                         isSettingsLoaded &&
                         settings.hasSeenWelcome &&
+                        settings.hasSeenTelegramChannel &&
                         pendingUpdateVersion == null &&
                         (currentRoute == Route.HOME || currentRoute == Route.SETTINGS)
                     ) {
@@ -342,6 +349,17 @@ class MainActivity : ComponentActivity() {
                                         onResetToDefaults = viewModel::resetNavBarDefaults,
                                         onOpenCustomEditor = { openCustomEditor("navbar", settings.navBarHapticCustomSequence, viewModel::setNavBarHapticCustomSequence) },
                                         onClearCustomSequence = { viewModel.setNavBarHapticCustomSequence(CustomHapticSequence()) },
+                                        onEdgeBackEnabledChange = viewModel::setEdgeBackEnabled,
+                                        onEdgeBackSideChange = viewModel::setEdgeBackSide,
+                                        onEdgeBackWidthCommit = viewModel::commitEdgeBackWidthDp,
+                                        onEdgeBackSwipeDistanceCommit = viewModel::commitEdgeBackSwipeDistanceDp,
+                                        onEdgeBackHeightFractionCommit = viewModel::commitEdgeBackHeightFraction,
+                                        onEdgeBackVerticalPositionCommit = viewModel::commitEdgeBackVerticalPosition,
+                                        onEdgeBackPatternSelected = viewModel::setEdgeBackPattern,
+                                        onEdgeBackIntensityCommit = viewModel::commitEdgeBackIntensity,
+                                        onEdgeBackTestHaptic = viewModel::testEdgeBackHaptic,
+                                        onOpenEdgeBackCustomEditor = { openCustomEditor("edge_back", settings.edgeBackCustomSequence, viewModel::setEdgeBackCustomSequence) },
+                                        onClearEdgeBackCustomSequence = { viewModel.setEdgeBackCustomSequence(CustomHapticSequence()) },
                                         onBack = { pop() },
                                     )
                                 }

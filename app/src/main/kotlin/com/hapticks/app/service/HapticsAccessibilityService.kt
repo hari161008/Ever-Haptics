@@ -22,6 +22,7 @@ import com.hapticks.app.HapticksApp
 import com.hapticks.app.data.HapticsSettings
 import com.hapticks.app.haptics.CustomHapticSequence
 import com.hapticks.app.haptics.HapticEngine
+import com.hapticks.app.service.accessibility.EdgeBackOverlayController
 import com.hapticks.app.service.accessibility.isAccessibilityEventFromOwnApplication
 import com.hapticks.app.service.accessibility.interacted.InteractableViewHaptics
 import com.hapticks.app.service.accessibility.scrolled.ScrollContentVibration
@@ -47,6 +48,9 @@ class HapticsAccessibilityService : AccessibilityService() {
     private var brightnessObserver: ContentObserver? = null
     private var unlockReceiver: BroadcastReceiver? = null
     private var screenReceiver: BroadcastReceiver? = null
+    private var powerSaveReceiver: BroadcastReceiver? = null
+    private var edgeBackController: EdgeBackOverlayController? = null
+    @Volatile private var lastImeTopPx: Int? = null
 
     // Debounce for navbar haptics — prevents multiple fires per gesture
     @Volatile private var lastNavBarHapticMs: Long = 0L
@@ -66,6 +70,11 @@ class HapticsAccessibilityService : AccessibilityService() {
         val app = application as HapticksApp
         engine = app.hapticEngine
         audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        edgeBackController = EdgeBackOverlayController(
+            service = this,
+            engine = engine,
+            playCustomSequence = { seq -> scope.launch { playCustomSequence(seq) } },
+        )
         applyEventMask(HapticsSettings.Default)
         settingsJob = app.preferences.settings
             .distinctUntilChanged()
@@ -76,6 +85,11 @@ class HapticsAccessibilityService : AccessibilityService() {
                 updateBrightnessObserver(snapshot)
                 updateUnlockReceiver(snapshot)
                 updateScreenReceiver(snapshot)
+                updatePowerSaveReceiver(snapshot)
+                lastImeTopPx = if (snapshot.edgeBackEnabled) {
+                    EdgeBackOverlayController.computeImeTopPx(windows, resources.displayMetrics.density)
+                } else null
+                edgeBackController?.update(snapshot, lastImeTopPx, isBatterySaverActive())
             }
             .launchIn(scope)
     }
@@ -179,6 +193,24 @@ class HapticsAccessibilityService : AccessibilityService() {
             }
         } else {
             screenReceiver?.let { try { unregisterReceiver(it) } catch (_: Exception) {}; screenReceiver = null }
+        }
+    }
+
+    private fun updatePowerSaveReceiver(settings: HapticsSettings) {
+        if (settings.globalEnabled && settings.edgeBackEnabled && settings.batterySaverDetectionEnabled) {
+            if (powerSaveReceiver == null) {
+                val receiver = object : BroadcastReceiver() {
+                    override fun onReceive(context: Context?, intent: Intent?) {
+                        if (intent?.action == PowerManager.ACTION_POWER_SAVE_MODE_CHANGED) {
+                            edgeBackController?.update(current, lastImeTopPx, isBatterySaverActive())
+                        }
+                    }
+                }
+                registerReceiver(receiver, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED))
+                powerSaveReceiver = receiver
+            }
+        } else {
+            powerSaveReceiver?.let { try { unregisterReceiver(it) } catch (_: Exception) {}; powerSaveReceiver = null }
         }
     }
 
@@ -297,11 +329,25 @@ class HapticsAccessibilityService : AccessibilityService() {
                 if (s.statusBarHapticEnabled && (s.statusBarExpandEnabled || s.statusBarCollapseEnabled)) {
                     checkStatusBarShadeState(s, ev)
                 }
+                if (s.edgeBackEnabled) {
+                    val imeTop = EdgeBackOverlayController.computeImeTopPx(windows, resources.displayMetrics.density)
+                    if (imeTop != lastImeTopPx) {
+                        lastImeTopPx = imeTop
+                        edgeBackController?.update(s, imeTop, false)
+                    }
+                }
             }
 
             AccessibilityEvent.TYPE_WINDOWS_CHANGED -> {
                 if (s.statusBarHapticEnabled && (s.statusBarExpandEnabled || s.statusBarCollapseEnabled)) {
                     checkStatusBarShadeState(s, ev)
+                }
+                if (s.edgeBackEnabled) {
+                    val imeTop = EdgeBackOverlayController.computeImeTopPx(windows, resources.displayMetrics.density)
+                    if (imeTop != lastImeTopPx) {
+                        lastImeTopPx = imeTop
+                        edgeBackController?.update(s, imeTop, false)
+                    }
                 }
             }
 
@@ -345,12 +391,16 @@ class HapticsAccessibilityService : AccessibilityService() {
         brightnessObserver?.let { try { contentResolver.unregisterContentObserver(it) } catch (_: Exception) {} }
         unlockReceiver?.let { try { unregisterReceiver(it) } catch (_: Exception) {} }
         screenReceiver?.let { try { unregisterReceiver(it) } catch (_: Exception) {} }
+        powerSaveReceiver?.let { try { unregisterReceiver(it) } catch (_: Exception) {} }
+        edgeBackController?.destroy()
+        edgeBackController = null
         super.onDestroy()
     }
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
         statusBarExpanded = false
+        edgeBackController?.onConfigurationChanged()
     }
 
     private fun checkStatusBarShadeState(s: HapticsSettings, ev: AccessibilityEvent? = null) {
@@ -406,6 +456,7 @@ class HapticsAccessibilityService : AccessibilityService() {
         var mask = InteractableViewHaptics.eventTypeMask(settings)
         if (settings.scrollEnabled) mask = mask or AccessibilityEvent.TYPE_VIEW_SCROLLED
         if (settings.navBarHapticEnabled) mask = mask or AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+        if (settings.edgeBackEnabled) mask = mask or AccessibilityEvent.TYPE_WINDOWS_CHANGED or AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
         if (settings.keyboardHapticEnabled) mask = mask or AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED or AccessibilityEvent.TYPE_VIEW_CLICKED
         if (settings.statusBarHapticEnabled && (settings.statusBarExpandEnabled || settings.statusBarCollapseEnabled))
             mask = mask or AccessibilityEvent.TYPE_WINDOWS_CHANGED or AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED

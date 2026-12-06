@@ -52,6 +52,16 @@ data class HapticsSettings(
     val navBarHapticPattern: HapticPattern = HapticPattern.CLICK,
     val navBarHapticIntensity: Float = 0.8f,
     val navBarHapticCustomSequence: CustomHapticSequence = CustomHapticSequence(),
+    // Edge Back Gesture (Accessibility Overlay)
+    val edgeBackEnabled: Boolean = false,
+    val edgeBackSide: EdgeBackSide = EdgeBackSide.BOTH,
+    val edgeBackWidthDp: Float = 28f,
+    val edgeBackSwipeDistanceDp: Float = 32f,
+    val edgeBackHeightFraction: Float = 0.80f,
+    val edgeBackVerticalPosition: Float = 0.50f,
+    val edgeBackPattern: HapticPattern = HapticPattern.CLICK,
+    val edgeBackIntensity: Float = 0.8f,
+    val edgeBackCustomSequence: CustomHapticSequence = CustomHapticSequence(),
     // Status Bar
     val statusBarHapticEnabled: Boolean = false,
     val statusBarExpandEnabled: Boolean = false,
@@ -118,6 +128,7 @@ data class HapticsSettings(
     val alarmAutoStrength: Float = 0.8f,
     // Welcome screen
     val hasSeenWelcome: Boolean = false,
+    val hasSeenTelegramChannel: Boolean = false,
 ) {
     companion object {
         const val MIN_SCROLL_EVENTS_PER_CM = 0.1f   // 1 haptic every 10 cm
@@ -130,8 +141,16 @@ data class HapticsSettings(
         const val MAX_SCROLL_SPEED_VIB_SCALE = 1f
         const val MIN_SCROLL_TAIL_CUTOFF_MS = 0
         const val MAX_SCROLL_TAIL_CUTOFF_MS = 30
+        const val MIN_EDGE_BACK_WIDTH_DP = 12f
+        const val MAX_EDGE_BACK_WIDTH_DP = 56f
+        const val MIN_EDGE_BACK_SWIPE_DP = 16f
+        const val MAX_EDGE_BACK_SWIPE_DP = 80f
+        const val MIN_EDGE_BACK_HEIGHT_FRACTION = 0.20f
+        const val MAX_EDGE_BACK_HEIGHT_FRACTION = 0.95f
         val Default: HapticsSettings = HapticsSettings()
     }
 }
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
+enum class EdgeBackSide { BOTH, LEFT, RIGHT }

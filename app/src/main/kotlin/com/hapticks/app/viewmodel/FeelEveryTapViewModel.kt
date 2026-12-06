@@ -14,6 +14,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.hapticks.app.HapticksApp
+import com.hapticks.app.data.EdgeBackSide
 import com.hapticks.app.data.HapticsPreferences
 import com.hapticks.app.data.HapticsSettings
 import com.hapticks.app.data.MusicHapticsSource
@@ -163,6 +164,16 @@ class FeelEveryTapViewModel(
     fun setNavBarHapticPattern(pattern: HapticPattern) { viewModelScope.launch { preferences.setNavBarHapticPattern(pattern) } }
     fun commitNavBarHapticIntensity(intensity: Float) { viewModelScope.launch { preferences.setNavBarHapticIntensity(intensity) } }
     fun setNavBarHapticCustomSequence(seq: CustomHapticSequence) { viewModelScope.launch { preferences.setNavBarHapticCustomSequence(seq) } }
+    // Edge Back Gesture
+    fun setEdgeBackEnabled(enabled: Boolean) { viewModelScope.launch { preferences.setEdgeBackEnabled(enabled) } }
+    fun setEdgeBackSide(side: EdgeBackSide) { viewModelScope.launch { preferences.setEdgeBackSide(side) } }
+    fun commitEdgeBackWidthDp(widthDp: Float) { viewModelScope.launch { preferences.setEdgeBackWidthDp(widthDp) } }
+    fun commitEdgeBackSwipeDistanceDp(distDp: Float) { viewModelScope.launch { preferences.setEdgeBackSwipeDistanceDp(distDp) } }
+    fun commitEdgeBackHeightFraction(fraction: Float) { viewModelScope.launch { preferences.setEdgeBackHeightFraction(fraction) } }
+    fun commitEdgeBackVerticalPosition(pos: Float) { viewModelScope.launch { preferences.setEdgeBackVerticalPosition(pos) } }
+    fun setEdgeBackPattern(pattern: HapticPattern) { viewModelScope.launch { preferences.setEdgeBackPattern(pattern) } }
+    fun commitEdgeBackIntensity(intensity: Float) { viewModelScope.launch { preferences.setEdgeBackIntensity(intensity) } }
+    fun setEdgeBackCustomSequence(seq: CustomHapticSequence) { viewModelScope.launch { preferences.setEdgeBackCustomSequence(seq) } }
     // Status Bar
     fun setStatusBarHapticEnabled(enabled: Boolean) { viewModelScope.launch { preferences.setStatusBarHapticEnabled(enabled) } }
     fun setStatusBarExpandEnabled(enabled: Boolean) { viewModelScope.launch { preferences.setStatusBarExpandEnabled(enabled) } }
@@ -197,6 +208,7 @@ class FeelEveryTapViewModel(
     fun setFontOrientation(deg: Float) { viewModelScope.launch { preferences.setFontOrientation(deg) } }
     fun setFontRoundness(roundness: Float) { viewModelScope.launch { preferences.setFontRoundness(roundness) } }
     fun setHasSeenWelcome(seen: Boolean) { viewModelScope.launch { preferences.setHasSeenWelcome(seen) } }
+    fun setHasSeenTelegramChannel(seen: Boolean) { viewModelScope.launch { preferences.setHasSeenTelegramChannel(seen) } }
 
     fun resetButtonHapticsDefaults() {
         viewModelScope.launch {
@@ -219,6 +231,14 @@ class FeelEveryTapViewModel(
             preferences.setNavBarHapticPattern(HapticsSettings.Default.navBarHapticPattern)
             preferences.setNavBarHapticIntensity(HapticsSettings.Default.navBarHapticIntensity)
             preferences.setNavBarHapticCustomSequence(HapticsSettings.Default.navBarHapticCustomSequence)
+            preferences.setEdgeBackSide(HapticsSettings.Default.edgeBackSide)
+            preferences.setEdgeBackWidthDp(HapticsSettings.Default.edgeBackWidthDp)
+            preferences.setEdgeBackSwipeDistanceDp(HapticsSettings.Default.edgeBackSwipeDistanceDp)
+            preferences.setEdgeBackHeightFraction(HapticsSettings.Default.edgeBackHeightFraction)
+            preferences.setEdgeBackVerticalPosition(HapticsSettings.Default.edgeBackVerticalPosition)
+            preferences.setEdgeBackPattern(HapticsSettings.Default.edgeBackPattern)
+            preferences.setEdgeBackIntensity(HapticsSettings.Default.edgeBackIntensity)
+            preferences.setEdgeBackCustomSequence(HapticsSettings.Default.edgeBackCustomSequence)
         }
     }
     fun resetStatusBarDefaults() {
@@ -333,6 +353,11 @@ class FeelEveryTapViewModel(
         val s = settings.value
         if (!s.navBarHapticCustomSequence.isEmpty) { viewModelScope.launch { playCustomSequenceOnEngine(s.navBarHapticCustomSequence) } }
         else { engine.play(s.navBarHapticPattern, s.navBarHapticIntensity) }
+    }
+    fun testEdgeBackHaptic() {
+        val s = settings.value
+        if (!s.edgeBackCustomSequence.isEmpty) { viewModelScope.launch { playCustomSequenceOnEngine(s.edgeBackCustomSequence) } }
+        else { engine.play(s.edgeBackPattern, s.edgeBackIntensity) }
     }
     fun testStatusBarExpandHaptic() {
         val s = settings.value
