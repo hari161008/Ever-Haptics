@@ -41,15 +41,16 @@ import androidx.core.net.toUri
 import com.hapticks.app.R
 import com.hapticks.app.data.HapticsSettings
 import com.hapticks.app.data.ThemeMode
+import com.hapticks.app.ui.theme.AppFontHelper
 import com.hapticks.app.ui.components.FeatureIcon
 import com.hapticks.app.ui.components.FeatureColors
 import com.hapticks.app.ui.haptics.hapticClickable
+import com.hapticks.app.feature.AppFeatures
 import com.hapticks.app.ui.theme.SeedBlue
 import com.hapticks.app.ui.theme.SeedGreen
 import com.hapticks.app.ui.theme.SeedRed
 import com.hapticks.app.ui.theme.SeedYellow
 import com.hapticks.app.ui.theme.SeedPurple
-import com.hapticks.app.util.UpdateChecker
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -115,6 +116,7 @@ fun SettingsScreen(
     onOpenReviews: () -> Unit = {},
     onOpenExploreApps: () -> Unit = {},
     onOpenUpdates: () -> Unit = {},
+    onOpenFonts: () -> Unit = {},
     onRestoreAllSettings: (HapticsSettings) -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -235,28 +237,30 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(22.dp),
         ) {
             // ── Updates ──
-            PetalSection(title = "Updates", modifier = Modifier.entrance(0)) {
-                row { position ->
-                    PetalGroupRow(
-                        icon = Icons.Rounded.SystemUpdate,
-                        title = "Check For Updates",
-                        subtitle = "Current version: v$appVersion",
-                        position = position,
-                        badgeShape = PetalMaterialShapes.Cookie9Sided,
-                        onClick = onOpenUpdates,
-                    )
-                }
-                row { position ->
-                    PetalGroupToggleRow(
-                        icon = Icons.Rounded.Autorenew,
-                        title = "Auto-check on launch",
-                        subtitle = "Get notified when a new version is available",
-                        checked = settings.autoCheckUpdatesEnabled,
-                        onCheckedChange = onAutoCheckUpdatesChange,
-                        position = position,
-                        badgeShape = PetalMaterialShapes.Clover8Leaf,
-                        variant = PetalBadgeVariant.SECONDARY,
-                    )
+            if (AppFeatures.isUpdaterAvailable) {
+                PetalSection(title = "Updates", modifier = Modifier.entrance(0)) {
+                    row { position ->
+                        PetalGroupRow(
+                            icon = Icons.Rounded.SystemUpdate,
+                            title = "Check For Updates",
+                            subtitle = "Current version: v$appVersion",
+                            position = position,
+                            badgeShape = PetalMaterialShapes.Cookie9Sided,
+                            onClick = onOpenUpdates,
+                        )
+                    }
+                    row { position ->
+                        PetalGroupToggleRow(
+                            icon = Icons.Rounded.Autorenew,
+                            title = "Auto-check on launch",
+                            subtitle = "Get notified when a new version is available",
+                            checked = settings.autoCheckUpdatesEnabled,
+                            onCheckedChange = onAutoCheckUpdatesChange,
+                            position = position,
+                            badgeShape = PetalMaterialShapes.Clover8Leaf,
+                            variant = PetalBadgeVariant.SECONDARY,
+                        )
+                    }
                 }
             }
 
@@ -289,16 +293,18 @@ fun SettingsScreen(
                         onClick = onOpenReviews,
                     )
                 }
-                row { position ->
-                    PetalGroupRow(
-                        icon = Icons.Rounded.Apps,
-                        title = "Explore More Apps",
-                        subtitle = "Discover other apps by the developer",
-                        position = position,
-                        badgeShape = PetalMaterialShapes.Clover4Leaf,
-                        variant = PetalBadgeVariant.TERTIARY,
-                        onClick = onOpenExploreApps,
-                    )
+                if (AppFeatures.isExploreAppsAvailable) {
+                    row { position ->
+                        PetalGroupRow(
+                            icon = Icons.Rounded.Apps,
+                            title = "Explore More Apps",
+                            subtitle = "Discover other apps by the developer",
+                            position = position,
+                            badgeShape = PetalMaterialShapes.Clover4Leaf,
+                            variant = PetalBadgeVariant.TERTIARY,
+                            onClick = onOpenExploreApps,
+                        )
+                    }
                 }
             }
 
@@ -370,6 +376,17 @@ fun SettingsScreen(
                         position = position,
                         badgeShape = PetalMaterialShapes.Cookie4Sided,
                         variant = PetalBadgeVariant.SECONDARY,
+                    )
+                }
+                row { position ->
+                    PetalGroupRow(
+                        icon = Icons.Rounded.TextFormat,
+                        title = "Fonts",
+                        subtitle = AppFontHelper.getFontDisplayName(settings.customFontPath),
+                        position = position,
+                        badgeShape = PetalMaterialShapes.Pentagon,
+                        variant = PetalBadgeVariant.TERTIARY,
+                        onClick = onOpenFonts,
                     )
                 }
             }
@@ -522,6 +539,19 @@ fun SettingsScreen(
                         badgeShape = PetalMaterialShapes.Pentagon,
                         onClick = { openUrl("https://t.me/CoolAppStore") },
                     )
+                }
+                if (AppFeatures.isPlayStore) {
+                    row { position ->
+                        PetalGroupRow(
+                            icon = Icons.Rounded.PrivacyTip,
+                            title = "Privacy Policy",
+                            subtitle = "How Ever Haptics protects your privacy",
+                            position = position,
+                            badgeShape = PetalMaterialShapes.Clover4Leaf,
+                            variant = PetalBadgeVariant.SECONDARY,
+                            onClick = { openUrl("https://hariprabhu.com/playstore/ever-haptics/privacy-policy/") },
+                        )
+                    }
                 }
             }
 

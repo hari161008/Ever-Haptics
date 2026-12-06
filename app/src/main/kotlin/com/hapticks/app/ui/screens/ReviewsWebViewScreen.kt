@@ -30,11 +30,15 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.hapticks.app.feature.AppFeatures
 import com.hapticks.app.ui.components.PetalButton
 import com.hapticks.app.ui.components.PetalContainedLoadingIndicator
 
-private const val REVIEWS_URL =
+private val REVIEWS_URL = if (AppFeatures.isPlayStore) {
+    "https://hariprabhu.com/playstore/ever-haptics/"
+} else {
     "https://hari161008.github.io/Website-For-Everlasting-Android-Tweak/Ratings%20Reviews/Ever%20Haptics/Ever_Haptics.html"
+}
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable

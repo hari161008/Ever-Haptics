@@ -183,6 +183,15 @@ class FeelEveryTapViewModel(
     fun setMusicHapticsSource(source: MusicHapticsSource) { viewModelScope.launch { preferences.setMusicHapticsSource(source) } }
     fun commitMusicHapticsSensitivity(value: Float) { viewModelScope.launch { preferences.setMusicHapticsSensitivity(value) } }
     fun commitMusicHapticsStrength(value: Float) { viewModelScope.launch { preferences.setMusicHapticsStrength(value) } }
+    fun setMusicHapticsStrength(value: Float) = commitMusicHapticsStrength(value)
+    fun setCustomFontPath(path: String?) { viewModelScope.launch { preferences.setCustomFontPath(path) } }
+    fun setDisplayScale(scale: Float) { viewModelScope.launch { preferences.setDisplayScale(scale) } }
+    fun setFontSizeScale(scale: Float) { viewModelScope.launch { preferences.setFontSizeScale(scale) } }
+    fun setFontHeightScale(scale: Float) { viewModelScope.launch { preferences.setFontHeightScale(scale) } }
+    fun setFontWidthScale(scale: Float) { viewModelScope.launch { preferences.setFontWidthScale(scale) } }
+    fun setFontWeightOverride(weight: Float) { viewModelScope.launch { preferences.setFontWeightOverride(weight) } }
+    fun setFontOrientation(deg: Float) { viewModelScope.launch { preferences.setFontOrientation(deg) } }
+    fun setFontRoundness(roundness: Float) { viewModelScope.launch { preferences.setFontRoundness(roundness) } }
     fun setHasSeenWelcome(seen: Boolean) { viewModelScope.launch { preferences.setHasSeenWelcome(seen) } }
 
     fun resetButtonHapticsDefaults() {

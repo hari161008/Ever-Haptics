@@ -77,6 +77,15 @@ data class HapticsSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val amoledBlack: Boolean = false,
     val seedColor: Int = 0xFF6750A4.toInt(),
+    // Fonts & Display Scaling
+    val customFontPath: String? = null,
+    val displayScale: Float = 1.0f,
+    val fontSizeScale: Float = 1.0f,
+    val fontHeightScale: Float = 1.0f,
+    val fontWidthScale: Float = 1.0f,
+    val fontWeightOverride: Float = 400f,
+    val fontOrientation: Float = 0f,
+    val fontRoundness: Float = 0.0f,
     // Battery Saver Detection
     val batterySaverDetectionEnabled: Boolean = false,
     // Auto Check Updates

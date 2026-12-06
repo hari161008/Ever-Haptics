@@ -19,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.hapticks.app.feature.AppFeatures
 import com.hapticks.app.haptics.CustomHapticSequence
 import com.hapticks.app.ui.components.BottomTab
 import com.hapticks.app.ui.components.FloatingBottomBar
@@ -29,12 +30,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.SystemUpdate
 import com.hapticks.app.ui.haptics.ProvideHapticksEdgeOverscrollHaptics
 import com.hapticks.app.ui.screens.AppExclusionsScreen
+import com.hapticks.app.ui.screens.CustomFontScreen
 import com.hapticks.app.ui.screens.HomeScreen
-import com.hapticks.app.ui.screens.ExploreAppsWebViewScreen
 import com.hapticks.app.ui.screens.RateReviewWebViewScreen
 import com.hapticks.app.ui.screens.ReviewsWebViewScreen
 import com.hapticks.app.ui.screens.SettingsScreen
-import com.hapticks.app.ui.screens.UpdatesScreen
 import com.hapticks.app.ui.screens.WelcomeDialog
 import com.hapticks.app.ui.screens.autohaptics.AutoHapticsSettingsScreen
 import com.hapticks.app.ui.screens.autohaptics.AutoHapticsType
@@ -52,7 +52,6 @@ import com.hapticks.app.ui.screens.unlockHaptics.UnlockHapticsScreen
 import com.hapticks.app.ui.splash.EverHapticsSplashScreen
 import com.hapticks.app.ui.splash.EverHapticsSplashState
 import com.hapticks.app.util.AppVersion
-import com.hapticks.app.util.UpdateChecker
 import com.hapticks.app.ui.theme.HapticksTheme
 import com.hapticks.app.viewmodel.FeelEveryTapViewModel
 
@@ -76,6 +75,13 @@ class MainActivity : ComponentActivity() {
                 useDynamicColors = settings.useDynamicColors,
                 amoledBlack = settings.amoledBlack,
                 seedColor = if (settings.useDynamicColors) null else settings.seedColor,
+                customFontPath = settings.customFontPath,
+                displayScale = settings.displayScale,
+                fontSizeScale = settings.fontSizeScale,
+                fontHeightScale = settings.fontHeightScale,
+                fontWidthScale = settings.fontWidthScale,
+                fontWeightOverride = settings.fontWeightOverride,
+                fontOrientation = settings.fontOrientation,
             ) {
                 var isSplashFinished by remember { mutableStateOf(EverHapticsSplashState.hasShownThisSession) }
                 AnimatedContent(
@@ -96,20 +102,17 @@ class MainActivity : ComponentActivity() {
                     fun selectTab(tab: BottomTab) {
                         stack = if (tab == BottomTab.HOME) listOf(Route.HOME.name) else listOf(Route.HOME.name, Route.SETTINGS.name)
                     }
-                    var pendingUpdate by remember { mutableStateOf<UpdateChecker.UpdateInfo?>(null) }
+                    var pendingUpdateVersion by remember { mutableStateOf<String?>(null) }
 
                     // Hoisted scroll state — persists when navigating into and back from features
                     val homeScrollState = rememberScrollState()
 
-                    // Auto-check for updates on launch
-                    var hasAutoChecked by rememberSaveable { mutableStateOf(false) }
-                    LaunchedEffect(settings.autoCheckUpdatesEnabled) {
-                        if (settings.autoCheckUpdatesEnabled && !hasAutoChecked) {
-                            hasAutoChecked = true
-                            UpdateChecker.checkForUpdate(AppVersion.get(this@MainActivity)).onSuccess { info ->
-                                if (info.isUpdateAvailable) pendingUpdate = info
-                            }
-                        }
+                    // Auto-check for updates on launch (GitHub build only)
+                    if (AppFeatures.isUpdaterAvailable) {
+                        AppFeatures.AutoUpdateLaunchEffect(
+                            autoCheckUpdatesEnabled = settings.autoCheckUpdatesEnabled,
+                            onUpdateAvailable = { latestVersion -> pendingUpdateVersion = latestVersion },
+                        )
                     }
 
                     // Welcome dialog — only after DataStore has emitted once (prevents false show from default value)
@@ -128,17 +131,19 @@ class MainActivity : ComponentActivity() {
                         push(Route.CUSTOM_HAPTIC_EDITOR)
                     }
 
-                    pendingUpdate?.let { info ->
-                        PetalAlertDialog(
-                            onDismissRequest = { pendingUpdate = null },
-                            title = "Update available",
-                            message = "Ever Haptics v${info.latestVersion} is ready. You can download and install it from Settings.",
-                            icon = Icons.Rounded.SystemUpdate,
-                            badgeShape = PetalMaterialShapes.Cookie9Sided,
-                            confirmText = "Open Settings",
-                            onConfirm = { pendingUpdate = null; selectTab(BottomTab.SETTINGS) },
-                            dismissText = "Later",
-                        )
+                    if (AppFeatures.isUpdaterAvailable) {
+                        pendingUpdateVersion?.let { latestVersion ->
+                            PetalAlertDialog(
+                                onDismissRequest = { pendingUpdateVersion = null },
+                                title = "Update available",
+                                message = "Ever Haptics v$latestVersion is ready. You can download and install it from Settings.",
+                                icon = Icons.Rounded.SystemUpdate,
+                                badgeShape = PetalMaterialShapes.Cookie9Sided,
+                                confirmText = "Open Settings",
+                                onConfirm = { pendingUpdateVersion = null; selectTab(BottomTab.SETTINGS) },
+                                dismissText = "Later",
+                            )
+                        }
                     }
 
                     Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -185,6 +190,7 @@ class MainActivity : ComponentActivity() {
                                                 onOpenReviews = { push(Route.REVIEWS_WEBVIEW) },
                                                 onOpenExploreApps = { push(Route.EXPLORE_APPS_WEBVIEW) },
                                                 onOpenUpdates = { push(Route.UPDATES) },
+                                                onOpenFonts = { push(Route.FONTS) },
                                                 onRestoreAllSettings = viewModel::restoreAllSettings,
                                             )
 
@@ -443,13 +449,13 @@ class MainActivity : ComponentActivity() {
                                 }
 
                                 Route.EXPLORE_APPS_WEBVIEW -> {
-                                    ExploreAppsWebViewScreen(
+                                    AppFeatures.ExploreAppsRouteScreen(
                                         onBack = { pop() },
                                     )
                                 }
 
                                 Route.UPDATES -> {
-                                    UpdatesScreen(
+                                    AppFeatures.UpdatesRouteScreen(
                                         currentVersion = AppVersion.get(this@MainActivity),
                                         autoCheckUpdatesEnabled = settings.autoCheckUpdatesEnabled,
                                         onAutoCheckUpdatesChange = viewModel::setAutoCheckUpdatesEnabled,
@@ -462,6 +468,21 @@ class MainActivity : ComponentActivity() {
                                         label = customEditorLabel,
                                         initialSequence = customEditorSequence,
                                         onSave = { seq -> customEditorOnSave(seq) },
+                                        onBack = { pop() },
+                                    )
+                                }
+
+                                Route.FONTS -> {
+                                    CustomFontScreen(
+                                        settings = settings,
+                                        onCustomFontPathChange = viewModel::setCustomFontPath,
+                                        onDisplayScaleChange = viewModel::setDisplayScale,
+                                        onFontSizeScaleChange = viewModel::setFontSizeScale,
+                                        onFontHeightScaleChange = viewModel::setFontHeightScale,
+                                        onFontWidthScaleChange = viewModel::setFontWidthScale,
+                                        onFontWeightOverrideChange = viewModel::setFontWeightOverride,
+                                        onFontOrientationChange = viewModel::setFontOrientation,
+                                        onFontRoundnessChange = viewModel::setFontRoundness,
                                         onBack = { pop() },
                                     )
                                 }
@@ -505,7 +526,8 @@ class MainActivity : ComponentActivity() {
         RATE_REVIEW_WEBVIEW,
         REVIEWS_WEBVIEW,
         EXPLORE_APPS_WEBVIEW,
-        UPDATES
+        UPDATES,
+        FONTS
     }
 
     private fun openAccessibilitySettings() {

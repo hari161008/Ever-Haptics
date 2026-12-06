@@ -1,6 +1,9 @@
-<p align="center">
-  <img src="https://raw.githubusercontent.com/hari161008/Website-For-Everlasting-Android-Tweak/main/Ever%20Haptics/Assets/Ever%20Haptics%20Banner.png" alt="Ever Haptics Banner" width="100%">
-</p>
+# Ever Haptics
+<br>
+
+<img src="https://raw.githubusercontent.com/hari161008/Website-For-Everlasting-Android-Tweak/main/Ever%20Haptics/Assets/Ever%20Haptics%20Banner.png" alt="Ever Haptics Banner" width="100%" />
+System-wide tactile feedback across taps, scrolling, buttons, charging, alerts, and live sound beats. <b>Now reimagined with Material 3 Expressive UI & dynamic containment.</b>
+<br><br>
 
 <p align="center">
   <a href="https://github.com/hari161008/Ever-Haptics/stargazers"><img src="https://img.shields.io/github/stars/hari161008/Ever-Haptics?style=for-the-badge&logo=github&color=7478F8&labelColor=1F1F38" alt="Stars"></a>
@@ -10,18 +13,11 @@
 </p>
 
 <p align="center">
-  System-wide tactile feedback across taps, scrolling, buttons, charging, alerts, and live sound beats.<br>
-  <strong>Now reimagined with Material 3 Expressive UI & dynamic containment.</strong>
-</p>
-
-<p align="center">
   <img src="https://img.shields.io/badge/Kotlin-Compose-7F52FF?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin Compose">
   <img src="https://img.shields.io/badge/Material_3-Expressive-FF7043?style=flat-square&logo=materialdesign&logoColor=white" alt="Material 3 Expressive">
   <img src="https://img.shields.io/badge/Android-13%2B_(API_33%2B)-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 13+">
   <img src="https://img.shields.io/badge/Root-Not_Required-22C55E?style=flat-square" alt="No Root Needed">
 </p>
-
-<br>
 
 <p align="center">
   <!-- Petal Collaboration Badge Button -->
@@ -39,116 +35,112 @@
 </p>
 
 <br>
-
----
-
-## ✦ What's Inside
-
-<table>
-  <tr>
-    <td width="50%">
-      <h3>👆 Feel Every Tap</h3>
-      <p>Brings crisp, responsive haptic sensations to taps, cards, switches, and toggles across apps and Android system UI.</p>
-      <ul>
-        <li><strong>6 Preset Patterns</strong>: Click, Tick, Heavy, Double, Soft Bump, Double Tick</li>
-        <li><strong>Waveform Intensity</strong>: Independent vibration strength slider</li>
-        <li><strong>Custom Beat Recording</strong>: Tap your own live rhythm customizer</li>
-        <li><strong>App Exclusions</strong>: Blacklist apps from tap haptics</li>
-      </ul>
-    </td>
-    <td width="50%">
-      <h3>🌀 Tactile Scrolling</h3>
-      <p>Subtle, rhythmic feedback as your finger glides through lists, pagers, and feeds.</p>
-      <ul>
-        <li><strong>Vertical & Horizontal</strong>: Works on carousels, lists, and pagers</li>
-        <li><strong>Interval Density</strong>: Tune pulse distance from 0.2 cm to 10 cm</li>
-        <li><strong>Independent Pulse Strength</strong>: Tailor intensity specifically for scrolls</li>
-        <li><strong>Per-App Whitelist / Blacklist</strong>: Flexible exclusion management</li>
-      </ul>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%">
-      <h3>⚡ Charging & Power Haptics</h3>
-      <p>Satisfying tactile confirmations for essential device events.</p>
-      <ul>
-        <li><strong>Connect & Disconnect</strong>: Distinct feedback when plugging or unplugging</li>
-        <li><strong>Hardware Buttons</strong>: Volume up/down and power key haptics</li>
-        <li><strong>Brightness Slider</strong>: Subtle tick for fine display adjustments</li>
-        <li><strong>Unlock Haptics</strong>: Signature confirmation when opening your phone</li>
-      </ul>
-    </td>
-    <td width="50%">
-      <h3>🎶 Live Sound & Alert Haptics</h3>
-      <p>Synchronize vibrations with audio beats and incoming notifications.</p>
-      <ul>
-        <li><strong>Audio Beat Detection</strong>: In-device audio, microphone, or combined</li>
-        <li><strong>Ringtone & Alarm Sync</strong>: Vibrate to your ringtones and alarm audio</li>
-        <li><strong>Notification Haptics</strong>: Dedicated pulses for incoming app alerts</li>
-        <li><strong>Quick Settings Tile</strong>: Toggle Music Haptics with one tap</li>
-      </ul>
-    </td>
-  </tr>
-</table>
-
-<br>
-
----
-
-## 📱 Screenshots
-
-<p align="center">
-  <img src="https://raw.githubusercontent.com/hari161008/Website-For-Everlasting-Android-Tweak/main/Ever%20Haptics/Screenshots/1.png" width="31%"/>
-  &nbsp;
-  <img src="https://raw.githubusercontent.com/hari161008/Website-For-Everlasting-Android-Tweak/main/Ever%20Haptics/Screenshots/2.png" width="31%"/>
-  &nbsp;
-  <img src="https://raw.githubusercontent.com/hari161008/Website-For-Everlasting-Android-Tweak/main/Ever%20Haptics/Screenshots/3.png" width="31%"/>
-</p>
-
-<p align="center">
-  <img src="https://raw.githubusercontent.com/hari161008/Website-For-Everlasting-Android-Tweak/main/Ever%20Haptics/Screenshots/4.png" width="31%"/>
-  &nbsp;
-  <img src="https://raw.githubusercontent.com/hari161008/Website-For-Everlasting-Android-Tweak/main/Ever%20Haptics/Screenshots/5.png" width="31%"/>
-  &nbsp;
-  <img src="https://raw.githubusercontent.com/hari161008/Website-For-Everlasting-Android-Tweak/main/Ever%20Haptics/Screenshots/6.png" width="31%"/>
-</p>
-
-<p align="center">
-  <img src="https://raw.githubusercontent.com/hari161008/Website-For-Everlasting-Android-Tweak/main/Ever%20Haptics/Screenshots/7.png" width="31%"/>
-  &nbsp;
-  <img src="https://raw.githubusercontent.com/hari161008/Website-For-Everlasting-Android-Tweak/main/Ever%20Haptics/Screenshots/8.png" width="31%"/>
-  &nbsp;
-  <img src="https://raw.githubusercontent.com/hari161008/Website-For-Everlasting-Android-Tweak/main/Ever%20Haptics/Screenshots/9.png" width="31%"/>
-</p>
-
-<br>
-
----
-
-## 🎨 Material 3 Expressive Architecture
-
-Ever Haptics is crafted using modern Android development practices and the latest Material 3 Expressive guidelines:
-
-- **Connected Group Containment**: Feature items belong to contextual shape groups with smooth rounded boundaries (`PetalContainments`, `PetalGroups`).
-- **Interactive Morphing Controls**: Tactile sliders with dynamic spring physics and live feedback on interaction.
-- **Predictive Back Navigation**: Seamless Android 14+ predictive back transitions and expressive screen dismiss animations.
-- **Expressive Splash**: Fluid vector ripples and glyph morphs celebrating tactile feedback at launch.
-- **Dynamic Theming**: Adapts to Material You wallpaper tones with 12 handcrafted color seeds and pure AMOLED dark mode.
-
-<br>
-
----
-
-## 🤝 Community & Collaboration
-
-- **Petal Browser Collaboration**: Integrated with Petal's Material 3 Expressive Designs. Visit [petal-browser.runs-on.dev](https://petal-browser.runs-on.dev/).
-- **Support Group**: Join the discussion at [Join](https://t.me/EverlastingAndroidTweak).
-- **Cool Apps Channel**: [Join](https://t.me/CoolAppStore).
-- **Ratings & Reviews**: [Community Reviews](https://hariprabhu.com/Ever-Haptics/).
-- **Developer Contact**: Telegram [@hariprabhu1008](https://t.me/hariprabhu1008).
-
-<br>
-
-<p align="center">
+<center>
   <b>Think Different :)</b>
+</center>
+<br>
+
+<br>
+
+# ⭐ Rate and Review
+Community Reviews: [Click Here](https://hariprabhu.com/Ever-Haptics/)
+
+<br>
+
+# 📦 Latest Releases
+GitHub: [Download](https://github.com/hari161008/Ever-Haptics/releases/latest) ⬇️
+
+<br>
+
+# 🤝 Community & Collaboration
+
+🤝 **Petal Browser Collaboration**: Integrated with Petal's Material 3 Expressive Designs. Visit <a href="https://petal-browser.runs-on.dev/">petal-browser.runs-on.dev</a>
+
+<br>
+
+# 🚀 Telegram Links
+
+🌐 Cool Apps Channel:
+<a href="https://t.me/CoolAppStore">Join</a>
+<br>
+📢 Support Group:
+<a href="https://t.me/EverlastingAndroidTweak">Join</a>
+<br>
+🔭 Developer Contact (Telegram): <a href="https://t.me/hariprabhu1008">@hariprabhu1008</a>
+
+<br>
+
+# 📱 Screenshots:
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/hari161008/Website-For-Everlasting-Android-Tweak/main/Ever%20Haptics/Screenshots/1.png" width="32%"/>
+  <img src="https://raw.githubusercontent.com/hari161008/Website-For-Everlasting-Android-Tweak/main/Ever%20Haptics/Screenshots/2.png" width="32%"/>
+  <img src="https://raw.githubusercontent.com/hari161008/Website-For-Everlasting-Android-Tweak/main/Ever%20Haptics/Screenshots/3.png" width="32%"/>
 </p>
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/hari161008/Website-For-Everlasting-Android-Tweak/main/Ever%20Haptics/Screenshots/4.png" width="32%"/>
+  <img src="https://raw.githubusercontent.com/hari161008/Website-For-Everlasting-Android-Tweak/main/Ever%20Haptics/Screenshots/5.png" width="32%"/>
+  <img src="https://raw.githubusercontent.com/hari161008/Website-For-Everlasting-Android-Tweak/main/Ever%20Haptics/Screenshots/6.png" width="32%"/>
+</p>
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/hari161008/Website-For-Everlasting-Android-Tweak/main/Ever%20Haptics/Screenshots/7.png" width="32%"/>
+  <img src="https://raw.githubusercontent.com/hari161008/Website-For-Everlasting-Android-Tweak/main/Ever%20Haptics/Screenshots/8.png" width="32%"/>
+  <img src="https://raw.githubusercontent.com/hari161008/Website-For-Everlasting-Android-Tweak/main/Ever%20Haptics/Screenshots/9.png" width="32%"/>
+</p>
+
+<br>
+
+---
+
+# ✦ What's Inside Ever Haptics .✦ ݁˖
+
+### 1. 👆 Feel Every Tap <br><br>
+Brings crisp, responsive haptic sensations to taps, cards, switches, and toggles across apps and Android system UI.
+<br><br>
+1. 🎛️ **6 Preset Patterns** – Click, Tick, Heavy, Double, Soft Bump, Double Tick.
+2. 🎚️ **Waveform Intensity** – Independent vibration strength slider.
+3. 🥁 **Custom Beat Recording** – Tap your own live rhythm customizer.
+4. 🚫 **App Exclusions** – Blacklist apps from tap haptics.
+
+---
+
+### 2. 🌀 Tactile Scrolling <br><br>
+Subtle, rhythmic feedback as your finger glides through lists, pagers, and feeds.
+<br><br>
+5. ↔️ **Vertical & Horizontal** – Works on carousels, lists, and pagers.
+6. 📏 **Interval Density** – Tune pulse distance from 0.2 cm to 10 cm.
+7. 🎚️ **Independent Pulse Strength** – Tailor intensity specifically for scrolls.
+8. 📋 **Per-App Whitelist / Blacklist** – Flexible exclusion management.
+
+---
+
+### 3. ⚡ Charging & Power Haptics <br><br>
+Satisfying tactile confirmations for essential device events.
+<br><br>
+9. 🔌 **Connect & Disconnect** – Distinct feedback when plugging or unplugging.
+10. 🔘 **Hardware Buttons** – Volume up/down and power key haptics.
+11. ☀️ **Brightness Slider** – Subtle tick for fine display adjustments.
+12. 🔓 **Unlock Haptics** – Signature confirmation when opening your phone.
+
+---
+
+### 4. 🎶 Live Sound & Alert Haptics <br><br>
+Synchronize vibrations with audio beats and incoming notifications.
+<br><br>
+13. 🎵 **Audio Beat Detection** – In-device audio, microphone, or combined.
+14. 🔔 **Ringtone & Alarm Sync** – Vibrate to your ringtones and alarm audio.
+15. 📩 **Notification Haptics** – Dedicated pulses for incoming app alerts.
+16. ⚡ **Quick Settings Tile** – Toggle Music Haptics with one tap.
+
+---
+
+### 5. 🎨 Material 3 Expressive Architecture <br><br>
+Ever Haptics is crafted using modern Android development practices and the latest Material 3 Expressive guidelines:
+<br><br>
+17. 🧩 **Connected Group Containment** – Feature items belong to contextual shape groups with smooth rounded boundaries (`PetalContainments`, `PetalGroups`).
+18. 🎚️ **Interactive Morphing Controls** – Tactile sliders with dynamic spring physics and live feedback on interaction.
+19. 🔙 **Predictive Back Navigation** – Seamless Android 14+ predictive back transitions and expressive screen dismiss animations.
+20. ✨ **Expressive Splash** – Fluid vector ripples and glyph morphs celebrating tactile feedback at launch.
+21. 🎨 **Dynamic Theming** – Adapts to Material You wallpaper tones with 12 handcrafted color seeds and pure AMOLED dark mode.

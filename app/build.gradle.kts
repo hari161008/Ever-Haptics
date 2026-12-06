@@ -34,6 +34,18 @@ android {
         }
     }
 
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("github") {
+            dimension = "distribution"
+            applicationId = "com.coolappstore.everhaptics.by.svhp"
+        }
+        create("play") {
+            dimension = "distribution"
+            applicationId = "com.everlasting.projects.ever.haptics.by.svhp"
+        }
+    }
+
     signingConfigs {
         create("release") {
             val ksFile = rootProject.file("app/keystore.jks")
@@ -63,6 +75,8 @@ android {
             val ksFile = rootProject.file("app/keystore.jks")
             if (ksFile.exists()) {
                 signingConfig = signingConfigs.getByName("release")
+            } else {
+                signingConfig = signingConfigs.getByName("debug")
             }
         }
         debug {
@@ -108,6 +122,14 @@ android {
         getByName("main") {
             java.srcDirs("src/main/java")
             kotlin.srcDirs("src/main/kotlin")
+        }
+        getByName("github") {
+            java.srcDirs("src/github/java")
+            kotlin.srcDirs("src/github/kotlin")
+        }
+        getByName("play") {
+            java.srcDirs("src/play/java")
+            kotlin.srcDirs("src/play/kotlin")
         }
     }
 }

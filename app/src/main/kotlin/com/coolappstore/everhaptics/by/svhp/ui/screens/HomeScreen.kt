@@ -190,13 +190,10 @@ private fun GlobalToggleCard(enabled: Boolean, onEnabledChange: (Boolean) -> Uni
 
 @Composable
 private fun HomeHeader() {
-    val junicodeFontFamily = remember { FontFamily(Font(R.font.junicode_italic)) }
-
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
             text = stringResource(id = R.string.home_greeting),
             style = MaterialTheme.typography.labelLarge.copy(
-                fontFamily = junicodeFontFamily,
                 fontSize = 15.sp,
             ),
             color = MaterialTheme.colorScheme.primary,

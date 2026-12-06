@@ -10,14 +10,18 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Density
 import androidx.core.view.WindowCompat
 import com.hapticks.app.data.ThemeMode
+import kotlin.math.roundToInt
 
 private val HapticksDarkColorScheme = darkColorScheme(
     primary = HapticksSage,
@@ -82,6 +86,13 @@ fun HapticksTheme(
     useDynamicColors: Boolean = true,
     amoledBlack: Boolean = false,
     seedColor: Int? = null,
+    customFontPath: String? = null,
+    displayScale: Float = 1.0f,
+    fontSizeScale: Float = 1.0f,
+    fontHeightScale: Float = 1.0f,
+    fontWidthScale: Float = 1.0f,
+    fontWeightOverride: Float = 400f,
+    fontOrientation: Float = 0f,
     content: @Composable () -> Unit
 ) {
     val darkTheme = when (themeMode) {
@@ -144,10 +155,35 @@ fun HapticksTheme(
         }
     }
 
+    val customFontFamily = remember(customFontPath) {
+        AppFontHelper.resolveFontFamily(customFontPath)
+    }
+    val weightOffset = remember(fontWeightOverride) { (fontWeightOverride - 400f).roundToInt() }
+    val skewX = remember(fontOrientation) { -fontOrientation / 60f }
+    val typography = remember(customFontFamily, fontSizeScale, fontHeightScale, fontWidthScale, weightOffset, skewX) {
+        buildHapticksTypography(
+            fontFamily = customFontFamily,
+            scale = fontSizeScale,
+            heightScale = fontHeightScale,
+            widthScale = fontWidthScale,
+            weightOffset = weightOffset,
+            skewX = skewX,
+        )
+    }
+
+    val baseDensity = LocalDensity.current
+    val scaledDensity = remember(baseDensity.density, baseDensity.fontScale, displayScale, fontSizeScale) {
+        Density(
+            density = baseDensity.density * displayScale.coerceIn(0.70f, 1.40f),
+            fontScale = baseDensity.fontScale * fontSizeScale.coerceIn(0.70f, 1.40f),
+        )
+    }
+
     MaterialTheme(
         colorScheme = colorScheme,
-        typography = HapticksTypography,
+        typography = typography,
         shapes = HapticksShapes,
-        content = content,
-    )
+    ) {
+        CompositionLocalProvider(LocalDensity provides scaledDensity, content = content)
+    }
 }

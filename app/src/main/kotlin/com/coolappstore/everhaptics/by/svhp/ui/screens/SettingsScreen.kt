@@ -238,14 +238,13 @@ private fun ColorPaletteRow(
 
 @Composable
 private fun SettingsHeader() {
-    val junicodeFontFamily = remember { FontFamily(Font(R.font.junicode_italic)) }
     Column(
         modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text(
             text = stringResource(R.string.settings_header_caption),
-            style = MaterialTheme.typography.labelLarge.copy(fontFamily = junicodeFontFamily, fontSize = 15.sp),
+            style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp),
             color = MaterialTheme.colorScheme.primary,
         )
         Text(

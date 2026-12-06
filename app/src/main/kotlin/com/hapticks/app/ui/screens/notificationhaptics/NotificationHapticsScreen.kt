@@ -62,6 +62,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.hapticks.app.R
+import com.hapticks.app.feature.AppFeatures
 import com.hapticks.app.haptics.CustomHapticSequence
 import com.hapticks.app.haptics.HapticPattern
 import com.hapticks.app.service.notification.NotificationHapticService
@@ -126,7 +127,9 @@ fun NotificationHapticsScreen(
             )
         }
         item("notif_access") { NotificationListenerCard() }
-        item("phone_perm") { PhonePermissionCard() }
+        if (AppFeatures.isPhoneStatePermissionEnabled) {
+            item("phone_perm") { PhonePermissionCard() }
+        }
         item("notice") { SystemHapticsNoticeCard() }
 
         item("call") {

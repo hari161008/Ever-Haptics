@@ -157,6 +157,14 @@ class HapticsPreferences(context: Context) {
                 themeMode = try { ThemeMode.valueOf(prefs[Keys.THEME_MODE] ?: HapticsSettings.Default.themeMode.name) } catch (_: Exception) { ThemeMode.SYSTEM },
                 amoledBlack = prefs[Keys.AMOLED_BLACK] ?: HapticsSettings.Default.amoledBlack,
                 seedColor = prefs[Keys.SEED_COLOR] ?: HapticsSettings.Default.seedColor,
+                customFontPath = prefs[Keys.CUSTOM_FONT_PATH],
+                displayScale = (prefs[Keys.DISPLAY_SCALE] ?: HapticsSettings.Default.displayScale).coerceIn(0.70f, 1.40f),
+                fontSizeScale = (prefs[Keys.FONT_SIZE_SCALE] ?: HapticsSettings.Default.fontSizeScale).coerceIn(0.70f, 1.40f),
+                fontHeightScale = (prefs[Keys.FONT_HEIGHT_SCALE] ?: HapticsSettings.Default.fontHeightScale).coerceIn(0.70f, 1.50f),
+                fontWidthScale = (prefs[Keys.FONT_WIDTH_SCALE] ?: HapticsSettings.Default.fontWidthScale).coerceIn(0.70f, 1.50f),
+                fontWeightOverride = (prefs[Keys.FONT_WEIGHT_OVERRIDE] ?: HapticsSettings.Default.fontWeightOverride).coerceIn(100f, 900f),
+                fontOrientation = (prefs[Keys.FONT_ORIENTATION] ?: HapticsSettings.Default.fontOrientation).coerceIn(-30f, 30f),
+                fontRoundness = (prefs[Keys.FONT_ROUNDNESS] ?: HapticsSettings.Default.fontRoundness).coerceIn(0f, 1f),
                 callHapticEnabled = prefs[Keys.CALL_HAPTIC_ENABLED] ?: HapticsSettings.Default.callHapticEnabled,
                 callHapticPattern = HapticPattern.fromStorageKey(prefs[Keys.CALL_HAPTIC_PATTERN]).takeIf { prefs.contains(Keys.CALL_HAPTIC_PATTERN) } ?: HapticsSettings.Default.callHapticPattern,
                 callHapticIntensity = (prefs[Keys.CALL_HAPTIC_INTENSITY] ?: HapticsSettings.Default.callHapticIntensity).coerceIn(0f, 1f),
@@ -214,6 +222,17 @@ class HapticsPreferences(context: Context) {
     suspend fun setThemeMode(mode: ThemeMode) = edit { it[Keys.THEME_MODE] = mode.name }
     suspend fun setAmoledBlack(enabled: Boolean) = edit { it[Keys.AMOLED_BLACK] = enabled }
     suspend fun setSeedColor(color: Int) = edit { it[Keys.SEED_COLOR] = color }
+    suspend fun setCustomFontPath(path: String?) = edit {
+        if (path.isNullOrEmpty()) it.remove(Keys.CUSTOM_FONT_PATH)
+        else it[Keys.CUSTOM_FONT_PATH] = path
+    }
+    suspend fun setDisplayScale(scale: Float) = edit { it[Keys.DISPLAY_SCALE] = scale.coerceIn(0.70f, 1.40f) }
+    suspend fun setFontSizeScale(scale: Float) = edit { it[Keys.FONT_SIZE_SCALE] = scale.coerceIn(0.70f, 1.40f) }
+    suspend fun setFontHeightScale(scale: Float) = edit { it[Keys.FONT_HEIGHT_SCALE] = scale.coerceIn(0.70f, 1.50f) }
+    suspend fun setFontWidthScale(scale: Float) = edit { it[Keys.FONT_WIDTH_SCALE] = scale.coerceIn(0.70f, 1.50f) }
+    suspend fun setFontWeightOverride(weight: Float) = edit { it[Keys.FONT_WEIGHT_OVERRIDE] = weight.coerceIn(100f, 900f) }
+    suspend fun setFontOrientation(deg: Float) = edit { it[Keys.FONT_ORIENTATION] = deg.coerceIn(-30f, 30f) }
+    suspend fun setFontRoundness(roundness: Float) = edit { it[Keys.FONT_ROUNDNESS] = roundness.coerceIn(0f, 1f) }
     suspend fun setChargingVibEnabled(enabled: Boolean) = edit { it[Keys.CHARGING_VIB_ENABLED] = enabled }
     suspend fun setChargingVibOnConnect(enabled: Boolean) = edit { it[Keys.CHARGING_VIB_ON_CONNECT] = enabled }
     suspend fun setChargingVibOnDisconnect(enabled: Boolean) = edit { it[Keys.CHARGING_VIB_ON_DISCONNECT] = enabled }
@@ -342,6 +361,15 @@ class HapticsPreferences(context: Context) {
         p[Keys.THEME_MODE] = settings.themeMode.name
         p[Keys.AMOLED_BLACK] = settings.amoledBlack
         p[Keys.SEED_COLOR] = settings.seedColor
+        if (settings.customFontPath.isNullOrEmpty()) p.remove(Keys.CUSTOM_FONT_PATH)
+        else p[Keys.CUSTOM_FONT_PATH] = settings.customFontPath
+        p[Keys.DISPLAY_SCALE] = settings.displayScale
+        p[Keys.FONT_SIZE_SCALE] = settings.fontSizeScale
+        p[Keys.FONT_HEIGHT_SCALE] = settings.fontHeightScale
+        p[Keys.FONT_WIDTH_SCALE] = settings.fontWidthScale
+        p[Keys.FONT_WEIGHT_OVERRIDE] = settings.fontWeightOverride
+        p[Keys.FONT_ORIENTATION] = settings.fontOrientation
+        p[Keys.FONT_ROUNDNESS] = settings.fontRoundness
         p[Keys.CALL_HAPTIC_ENABLED] = settings.callHapticEnabled
         p[Keys.CALL_HAPTIC_PATTERN] = settings.callHapticPattern.name
         p[Keys.CALL_HAPTIC_INTENSITY] = settings.callHapticIntensity
@@ -402,6 +430,14 @@ class HapticsPreferences(context: Context) {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val AMOLED_BLACK = booleanPreferencesKey("amoled_black")
         val SEED_COLOR = intPreferencesKey("seed_color")
+        val CUSTOM_FONT_PATH = stringPreferencesKey("custom_font_path")
+        val DISPLAY_SCALE = floatPreferencesKey("display_scale")
+        val FONT_SIZE_SCALE = floatPreferencesKey("font_size_scale")
+        val FONT_HEIGHT_SCALE = floatPreferencesKey("font_height_scale")
+        val FONT_WIDTH_SCALE = floatPreferencesKey("font_width_scale")
+        val FONT_WEIGHT_OVERRIDE = floatPreferencesKey("font_weight_override")
+        val FONT_ORIENTATION = floatPreferencesKey("font_orientation")
+        val FONT_ROUNDNESS = floatPreferencesKey("font_roundness")
         val CHARGING_VIB_ENABLED = booleanPreferencesKey("charging_vib_enabled")
         val CHARGING_VIB_ON_CONNECT = booleanPreferencesKey("charging_vib_on_connect")
         val CHARGING_VIB_ON_DISCONNECT = booleanPreferencesKey("charging_vib_on_disconnect")

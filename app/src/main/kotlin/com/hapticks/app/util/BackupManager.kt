@@ -158,6 +158,14 @@ object BackupManager {
         cfg.put("themeMode", settings.themeMode.name)
         cfg.put("amoledBlack", settings.amoledBlack)
         cfg.put("seedColor", settings.seedColor)
+        if (settings.customFontPath != null) cfg.put("customFontPath", settings.customFontPath)
+        cfg.put("displayScale", settings.displayScale.toDouble())
+        cfg.put("fontSizeScale", settings.fontSizeScale.toDouble())
+        cfg.put("fontHeightScale", settings.fontHeightScale.toDouble())
+        cfg.put("fontWidthScale", settings.fontWidthScale.toDouble())
+        cfg.put("fontWeightOverride", settings.fontWeightOverride.toDouble())
+        cfg.put("fontOrientation", settings.fontOrientation.toDouble())
+        cfg.put("fontRoundness", settings.fontRoundness.toDouble())
 
         // System & Motion
         cfg.put("batterySaverDetectionEnabled", settings.batterySaverDetectionEnabled)
@@ -284,6 +292,14 @@ object BackupManager {
                 themeMode = try { ThemeMode.valueOf(cfg.optString("themeMode", ThemeMode.SYSTEM.name)) } catch (_: Exception) { ThemeMode.SYSTEM },
                 amoledBlack = cfg.optBoolean("amoledBlack", false),
                 seedColor = cfg.optInt("seedColor", 0xFF6750A4.toInt()),
+                customFontPath = cfg.optString("customFontPath", "").ifBlank { null },
+                displayScale = optFloat("displayScale", 1.0f).coerceIn(0.70f, 1.40f),
+                fontSizeScale = optFloat("fontSizeScale", 1.0f).coerceIn(0.70f, 1.40f),
+                fontHeightScale = optFloat("fontHeightScale", 1.0f).coerceIn(0.70f, 1.50f),
+                fontWidthScale = optFloat("fontWidthScale", 1.0f).coerceIn(0.70f, 1.50f),
+                fontWeightOverride = optFloat("fontWeightOverride", 400f).coerceIn(100f, 900f),
+                fontOrientation = optFloat("fontOrientation", 0f).coerceIn(-30f, 30f),
+                fontRoundness = optFloat("fontRoundness", 0.0f).coerceIn(0f, 1f),
 
                 batterySaverDetectionEnabled = cfg.optBoolean("batterySaverDetectionEnabled", false),
                 autoCheckUpdatesEnabled = cfg.optBoolean("autoCheckUpdatesEnabled", true),
