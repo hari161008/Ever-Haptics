@@ -75,13 +75,20 @@ data class ExpressiveShapeHolder(
 }
 
 /**
- * Converts a [RoundedPolygon] into a Jetpack Compose [Shape].
+ * Converts a [RoundedPolygon] into a Jetpack Compose [Shape], normalized to its actual path bounds
+ * so every shape fills the target container consistently at the same visual size.
  */
 fun RoundedPolygon.toShape(): Shape {
     return GenericShape { size, _ ->
         val androidPath = this@toShape.toPath()
+        val bounds = android.graphics.RectF()
+        androidPath.computeBounds(bounds, true)
+        val boundsWidth = bounds.width().takeIf { it > 0.0001f } ?: 2f
+        val boundsHeight = bounds.height().takeIf { it > 0.0001f } ?: 2f
+        val scale = minOf(size.width / boundsWidth, size.height / boundsHeight)
         val matrix = android.graphics.Matrix()
-        matrix.postScale(size.width / 2f, size.height / 2f)
+        matrix.postTranslate(-bounds.centerX(), -bounds.centerY())
+        matrix.postScale(scale, scale)
         matrix.postTranslate(size.width / 2f, size.height / 2f)
         androidPath.transform(matrix)
         this.addPath(androidPath.asComposePath())

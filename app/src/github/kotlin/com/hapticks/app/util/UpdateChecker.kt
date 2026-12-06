@@ -33,21 +33,27 @@ object UpdateChecker {
 
     suspend fun checkForUpdate(currentVersion: String): Result<UpdateInfo> = withContext(Dispatchers.IO) {
         try {
-            val connection = URL(GITHUB_API_URL).openConnection()
-            connection.setRequestProperty("Accept", "application/vnd.github.v3+json")
+            val connection = URL(GITHUB_API_URL).openConnection() as java.net.HttpURLConnection
+            connection.requestMethod = "GET"
+            connection.setRequestProperty("Accept", "application/vnd.github+json")
             connection.connectTimeout = 10_000
             connection.readTimeout = 10_000
-            val response = connection.getInputStream().bufferedReader().readText()
+            if (connection.responseCode != 200) {
+                return@withContext Result.failure(IllegalStateException("HTTP ${connection.responseCode}"))
+            }
+            val response = connection.inputStream.bufferedReader().readText()
             val json = JSONObject(response)
-            val latestVersion = json.getString("tag_name").removePrefix("v")
+            val latestVersion = json.getString("tag_name").trimStart('v', 'V')
             val releaseNotes = json.optString("body", "")
-            val assets = json.getJSONArray("assets")
+            val assets = json.optJSONArray("assets")
             var downloadUrl = ""
-            for (i in 0 until assets.length()) {
-                val asset = assets.getJSONObject(i)
-                if (asset.getString("name").endsWith(".apk")) {
-                    downloadUrl = asset.getString("browser_download_url")
-                    break
+            if (assets != null) {
+                for (i in 0 until assets.length()) {
+                    val asset = assets.getJSONObject(i)
+                    if (asset.optString("name", "").endsWith(".apk", ignoreCase = true)) {
+                        downloadUrl = asset.optString("browser_download_url", "")
+                        break
+                    }
                 }
             }
             Result.success(UpdateInfo(latestVersion, downloadUrl, releaseNotes, isNewerVersion(latestVersion, currentVersion)))
@@ -129,8 +135,11 @@ object UpdateChecker {
 
     private fun isNewerVersion(remote: String, current: String): Boolean {
         return try {
-            val r = remote.split(".").map { it.toInt() }
-            val c = current.split(".").map { it.toInt() }
+            fun parts(v: String) = v.trimStart('v', 'V').split(".").mapNotNull { seg ->
+                seg.takeWhile(Char::isDigit).toIntOrNull()
+            }
+            val r = parts(remote)
+            val c = parts(current)
             for (i in 0 until maxOf(r.size, c.size)) {
                 val diff = r.getOrElse(i) { 0 } - c.getOrElse(i) { 0 }
                 if (diff != 0) return diff > 0

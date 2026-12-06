@@ -22,15 +22,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hapticks.app.feature.AppFeatures
 import com.hapticks.app.haptics.CustomHapticSequence
 import com.hapticks.app.ui.components.BottomTab
+import com.hapticks.app.ui.components.DonateUrls
 import com.hapticks.app.ui.components.FloatingBottomBar
-import com.hapticks.app.ui.components.PetalAlertDialog
+import com.hapticks.app.ui.components.LaunchDonateDialog
 import com.hapticks.app.ui.predictive.PetalStackHost
-import com.hapticks.app.ui.theme.PetalMaterialShapes
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.SystemUpdate
-import com.hapticks.app.ui.haptics.ProvideHapticksEdgeOverscrollHaptics
 import com.hapticks.app.ui.screens.AppExclusionsScreen
 import com.hapticks.app.ui.screens.CustomFontScreen
+import com.hapticks.app.ui.screens.DonateWebViewScreen
 import com.hapticks.app.ui.screens.HomeScreen
 import com.hapticks.app.ui.screens.PrivacyPolicyWebViewScreen
 import com.hapticks.app.ui.screens.RateReviewWebViewScreen
@@ -52,6 +50,8 @@ import com.hapticks.app.ui.screens.musichaptics.MusicHapticsScreen
 import com.hapticks.app.ui.screens.unlockHaptics.UnlockHapticsScreen
 import com.hapticks.app.ui.splash.EverHapticsSplashScreen
 import com.hapticks.app.ui.splash.EverHapticsSplashState
+import androidx.core.net.toUri
+import com.hapticks.app.ui.haptics.ProvideHapticksEdgeOverscrollHaptics
 import com.hapticks.app.util.AppVersion
 import com.hapticks.app.ui.theme.HapticksTheme
 import com.hapticks.app.viewmodel.FeelEveryTapViewModel
@@ -70,6 +70,7 @@ class MainActivity : ComponentActivity() {
             val isServiceEnabled by viewModel.isServiceEnabled.collectAsStateWithLifecycle()
             val isBatterySaverActive by viewModel.isBatterySaverActive.collectAsStateWithLifecycle()
             val isSettingsLoaded by viewModel.isSettingsLoaded.collectAsStateWithLifecycle()
+            val showDonatePopupOnLaunch by viewModel.showDonatePopupOnLaunch.collectAsStateWithLifecycle()
 
             HapticksTheme(
                 themeMode = settings.themeMode,
@@ -104,13 +105,23 @@ class MainActivity : ComponentActivity() {
                         stack = if (tab == BottomTab.HOME) listOf(Route.HOME.name) else listOf(Route.HOME.name, Route.SETTINGS.name)
                     }
                     var pendingUpdateVersion by remember { mutableStateOf<String?>(null) }
+                    var donateWebViewUrl by rememberSaveable { mutableStateOf(DonateUrls.DEFAULT_DONATE_URL) }
+                    var donateWebViewTitle by rememberSaveable { mutableStateOf("Donate") }
 
                     // Hoisted scroll state — persists when navigating into and back from features
                     val homeScrollState = rememberScrollState()
 
-                    // Auto-check for updates on launch (GitHub build only)
+                    // Track app launches to trigger the Donate popup on 2nd open / update (GitHub build)
+                    LaunchedEffect(isSettingsLoaded) {
+                        if (isSettingsLoaded && AppFeatures.isDonationAvailable) {
+                            viewModel.recordAppLaunchIfNeeded(AppVersion.get(this@MainActivity))
+                        }
+                    }
+
+                    // Auto-check for updates on launch after DataStore finishes loading (GitHub build only)
                     if (AppFeatures.isUpdaterAvailable) {
                         AppFeatures.AutoUpdateLaunchEffect(
+                            isSettingsLoaded = isSettingsLoaded,
                             autoCheckUpdatesEnabled = settings.autoCheckUpdatesEnabled,
                             onUpdateAvailable = { latestVersion -> pendingUpdateVersion = latestVersion },
                         )
@@ -132,19 +143,41 @@ class MainActivity : ComponentActivity() {
                         push(Route.CUSTOM_HAPTIC_EDITOR)
                     }
 
-                    if (AppFeatures.isUpdaterAvailable) {
+                    if (AppFeatures.isUpdaterAvailable && (!isSettingsLoaded || settings.hasSeenWelcome)) {
                         pendingUpdateVersion?.let { latestVersion ->
-                            PetalAlertDialog(
-                                onDismissRequest = { pendingUpdateVersion = null },
-                                title = "Update available",
-                                message = "Ever Haptics v$latestVersion is ready. You can download and install it from Settings.",
-                                icon = Icons.Rounded.SystemUpdate,
-                                badgeShape = PetalMaterialShapes.Cookie9Sided,
-                                confirmText = "Open Settings",
-                                onConfirm = { pendingUpdateVersion = null; selectTab(BottomTab.SETTINGS) },
-                                dismissText = "Later",
+                            AppFeatures.UpdateAvailableDialog(
+                                currentVersion = AppVersion.get(this@MainActivity),
+                                latestVersion = latestVersion,
+                                onViewUpdate = {
+                                    pendingUpdateVersion = null
+                                    push(Route.UPDATES)
+                                },
+                                onDismiss = { pendingUpdateVersion = null },
                             )
                         }
+                    }
+
+                    if (
+                        AppFeatures.isDonationAvailable &&
+                        showDonatePopupOnLaunch &&
+                        isSettingsLoaded &&
+                        settings.hasSeenWelcome &&
+                        pendingUpdateVersion == null &&
+                        (currentRoute == Route.HOME || currentRoute == Route.SETTINGS)
+                    ) {
+                        LaunchDonateDialog(
+                            onDonate = {
+                                viewModel.dismissLaunchDonatePopup()
+                                runCatching {
+                                    startActivity(
+                                        Intent(Intent.ACTION_VIEW, DonateUrls.EVER_HAPTICS_DONATE_URL.toUri()).apply {
+                                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        },
+                                    )
+                                }
+                            },
+                            onLater = { viewModel.dismissLaunchDonatePopup() },
+                        )
                     }
 
                     Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -184,12 +217,16 @@ class MainActivity : ComponentActivity() {
                                                 onAmoledBlackChange = viewModel::setAmoledBlack,
                                                 onSeedColorChange = viewModel::setSeedColor,
                                                 onBatterySaverDetectionChange = viewModel::setBatterySaverDetectionEnabled,
-                                                onAutoCheckUpdatesChange = viewModel::setAutoCheckUpdatesEnabled,
                                                 onPredictiveBackChange = viewModel::setPredictiveBackEnabled,
                                                 onDepthBlurChange = viewModel::setDepthBlurEnabled,
                                                 onOpenRateReview = { push(Route.RATE_REVIEW_WEBVIEW) },
                                                 onOpenReviews = { push(Route.REVIEWS_WEBVIEW) },
                                                 onOpenExploreApps = { push(Route.EXPLORE_APPS_WEBVIEW) },
+                                                onOpenDonateWebView = { url, title ->
+                                                    donateWebViewUrl = url
+                                                    donateWebViewTitle = title
+                                                    push(Route.DONATE_WEBVIEW)
+                                                },
                                                 onOpenUpdates = { push(Route.UPDATES) },
                                                 onOpenFonts = { push(Route.FONTS) },
                                                 onOpenPrivacyPolicy = { push(Route.PRIVACY_POLICY_WEBVIEW) },
@@ -462,6 +499,14 @@ class MainActivity : ComponentActivity() {
                                     )
                                 }
 
+                                Route.DONATE_WEBVIEW -> {
+                                    DonateWebViewScreen(
+                                        url = donateWebViewUrl,
+                                        title = donateWebViewTitle,
+                                        onBack = { pop() },
+                                    )
+                                }
+
                                 Route.UPDATES -> {
                                     AppFeatures.UpdatesRouteScreen(
                                         currentVersion = AppVersion.get(this@MainActivity),
@@ -535,6 +580,7 @@ class MainActivity : ComponentActivity() {
         REVIEWS_WEBVIEW,
         PRIVACY_POLICY_WEBVIEW,
         EXPLORE_APPS_WEBVIEW,
+        DONATE_WEBVIEW,
         UPDATES,
         FONTS
     }

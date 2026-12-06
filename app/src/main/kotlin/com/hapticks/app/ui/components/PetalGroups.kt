@@ -386,8 +386,8 @@ fun PetalGroupControlRow(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                PetalShapedIcon(icon = icon, shape = badgeShape, variant = variant, size = 40.dp, iconSize = 20.dp)
-                Spacer(Modifier.width(12.dp))
+                PetalShapedIcon(icon = icon, shape = badgeShape, variant = variant)
+                Spacer(Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = title,

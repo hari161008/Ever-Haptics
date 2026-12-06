@@ -38,6 +38,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import kotlin.math.abs
 
 /*
  * Predictive back + depth blur for Ever Haptics, ported from Petal Browser's
@@ -82,26 +83,49 @@ fun <R : Any> PetalStackHost(
     LaunchedEffect(stack) {
         val target = (stack.size - 1).toFloat()
         val previous = displayed
-        when {
-            committed -> {
-                // The gesture already animated the departure: apply the new stack without replaying it.
-                displayed = stack
+
+        suspend fun animateDepthToTarget(baseMs: Int) {
+            val delta = abs(target - depth.value)
+            if (delta > 0.001f) {
+                val duration = (baseMs * delta.coerceAtMost(1.5f)).toInt().coerceAtLeast(150)
+                depth.animateTo(target, tween(duration, easing = PetalPopSlideEasing))
+            } else if (depth.value != target) {
                 depth.snapTo(target)
-                gestureProgress = 0f
-                gestureActive = false
-                committed = false
             }
-            stack == previous -> Unit
+        }
+
+        if (committed) {
+            // The gesture already animated the departure: apply the new stack without replaying it.
+            displayed = stack
+            depth.snapTo(target)
+            gestureProgress = 0f
+            gestureActive = false
+            committed = false
+            return@LaunchedEffect
+        }
+
+        gestureProgress = 0f
+        gestureActive = false
+        when {
+            stack == previous -> {
+                // Reversed direction mid-transition before `displayed` changed (e.g., Home -> Settings quickly):
+                // always finish driving `depth` to `target` instead of leaving it stalled mid-way.
+                val baseMs = if (target >= depth.value) PUSH_TRANSITION_MS else POP_TRANSITION_MS
+                animateDepthToTarget(baseMs)
+            }
             stack.size < previous.size && previous.take(stack.size) == stack -> {
                 // Pop: keep the leaving screen composed while the depth animates down smoothly.
-                depth.animateTo(target, tween(POP_TRANSITION_MS, easing = PetalPopSlideEasing))
+                animateDepthToTarget(POP_TRANSITION_MS)
                 displayed = stack
             }
             else -> {
-                // Push (or replace): the new top starts fully off-screen and slides in slightly slower.
+                // Push (or replace): ensure `displayed` shows the new top and animate `depth` to `target`.
                 displayed = stack
-                if (stack.size == previous.size) depth.snapTo(target)
-                else depth.animateTo(target, tween(PUSH_TRANSITION_MS, easing = PetalPopSlideEasing))
+                if (stack.size == previous.size) {
+                    depth.snapTo(target)
+                } else {
+                    animateDepthToTarget(PUSH_TRANSITION_MS)
+                }
             }
         }
     }
@@ -253,9 +277,8 @@ private fun StackLayer(
                 }
             }
             .background(MaterialTheme.colorScheme.background)
-            // Layers are opaque: never let touches fall through to the screen below.
-            .pointerInput(Unit) { detectTapGestures { } }
-            .then(if (isTarget) Modifier else Modifier.clearAndSetSemantics { }),
+            // Only the active top layer absorbs fall-through touches; leaving layers must not block interaction below.
+            .then(if (isTarget) Modifier.pointerInput(Unit) { detectTapGestures { } } else Modifier.clearAndSetSemantics { }),
     ) {
         content()
 

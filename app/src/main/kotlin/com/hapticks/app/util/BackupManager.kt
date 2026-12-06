@@ -1,6 +1,7 @@
 package com.hapticks.app.util
 
 import android.content.Context
+import android.net.Uri
 import com.hapticks.app.data.HapticsSettings
 import com.hapticks.app.data.MusicHapticsSource
 import com.hapticks.app.data.ThemeMode
@@ -9,11 +10,18 @@ import com.hapticks.app.haptics.HapticBeat
 import com.hapticks.app.haptics.HapticPattern
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.BufferedInputStream
+import java.io.BufferedOutputStream
+import java.io.ByteArrayOutputStream
+import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 
 data class BackupInfo(
     val appVersion: String,
@@ -21,11 +29,18 @@ data class BackupInfo(
     val formattedDate: String,
     val activeFeaturesCount: Int,
     val settings: HapticsSettings,
+    val hasCustomFontFile: Boolean = false,
+    internal val stagedCustomFontFile: File? = null,
 )
 
 object BackupManager {
 
     private const val BACKUP_VERSION = 1
+    private const val BACKUP_JSON_ENTRY = "backup.json"
+    private const val CUSTOM_FONT_FILENAME = "custom_font.ttf"
+    private const val PENDING_CUSTOM_FONT_FILENAME = "pending_custom_font.ttf"
+    private const val MAX_JSON_BYTES = 8L * 1024L * 1024L
+    private const val MAX_FONT_BYTES = 32L * 1024L * 1024L
 
     private fun serializeBeats(seq: CustomHapticSequence): JSONArray {
         val array = JSONArray()
@@ -66,11 +81,11 @@ object BackupManager {
         return set
     }
 
-    fun createBackupJson(settings: HapticsSettings): String {
+    fun createBackupJson(settings: HapticsSettings, appVersion: String = "7.1.0"): String {
         val root = JSONObject()
         root.put("appName", "Ever Haptics")
         root.put("backupVersion", BACKUP_VERSION)
-        root.put("appVersion", "7.1.0")
+        root.put("appVersion", appVersion)
         root.put("timestamp", System.currentTimeMillis())
 
         val cfg = JSONObject()
@@ -373,55 +388,185 @@ object BackupManager {
         }
     }
 
-    fun writeBackup(output: OutputStream, settings: HapticsSettings): Boolean {
+    private fun writeBackupZip(context: Context, output: OutputStream, settings: HapticsSettings): Boolean {
         return try {
-            val json = createBackupJson(settings)
-            output.bufferedWriter().use { it.write(json) }
+            val json = createBackupJson(settings, AppVersion.get(context))
+            val fontFile = File(context.filesDir, CUSTOM_FONT_FILENAME)
+            ZipOutputStream(BufferedOutputStream(output)).use { zipOut ->
+                zipOut.putNextEntry(ZipEntry(BACKUP_JSON_ENTRY))
+                zipOut.write(json.toByteArray(Charsets.UTF_8))
+                zipOut.closeEntry()
+
+                if (fontFile.exists() && fontFile.isFile && fontFile.length() > 0L) {
+                    zipOut.putNextEntry(ZipEntry(CUSTOM_FONT_FILENAME))
+                    fontFile.inputStream().use { it.copyTo(zipOut) }
+                    zipOut.closeEntry()
+                }
+            }
             true
         } catch (_: Exception) {
             false
         }
     }
 
-    fun readBackup(input: InputStream): String? {
-        return try {
-            input.bufferedReader().use { it.readText() }
-        } catch (_: Exception) {
-            null
+    private fun readBoundedBytes(input: InputStream, maxBytes: Long): ByteArray? {
+        val out = ByteArrayOutputStream()
+        val buffer = ByteArray(8192)
+        var total = 0L
+        while (true) {
+            val read = input.read(buffer)
+            if (read == -1) break
+            total += read
+            if (total > maxBytes) return null
+            out.write(buffer, 0, read)
         }
+        return out.toByteArray()
     }
 
-    fun createBackupFile(context: Context, settings: HapticsSettings): java.io.File? {
+    private fun copyBoundedToFile(input: InputStream, target: File, maxBytes: Long): Boolean {
+        val buffer = ByteArray(8192)
+        var total = 0L
+        target.outputStream().use { out ->
+            while (true) {
+                val read = input.read(buffer)
+                if (read == -1) break
+                total += read
+                if (total > maxBytes) return false
+                out.write(buffer, 0, read)
+            }
+        }
+        return total > 0L
+    }
+
+    private fun isZipStream(buffered: BufferedInputStream): Boolean {
+        buffered.mark(4)
+        val header = ByteArray(4)
+        val count = buffered.read(header)
+        buffered.reset()
+        return count >= 2 && header[0] == 'P'.code.toByte() && header[1] == 'K'.code.toByte()
+    }
+
+    fun createBackupFile(context: Context, settings: HapticsSettings): File? {
         return try {
-            val backupDir = java.io.File(context.cacheDir, "backups").apply { mkdirs() }
+            val backupDir = File(context.cacheDir, "backups").apply { mkdirs() }
             val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
-            val file = java.io.File(backupDir, "EverHaptics_backup_$timestamp.json")
-            val json = createBackupJson(settings)
-            file.writeText(json)
-            file
+            val file = File(backupDir, "EverHaptics_backup_$timestamp.zip")
+            val ok = file.outputStream().use { writeBackupZip(context, it, settings) }
+            if (ok) file else {
+                file.delete()
+                null
+            }
         } catch (_: Exception) {
             null
         }
     }
 
-    fun writeBackupToUri(context: Context, uri: android.net.Uri, settings: HapticsSettings): Boolean {
+    fun writeBackupToUri(context: Context, uri: Uri, settings: HapticsSettings): Boolean {
         return try {
             context.contentResolver.openOutputStream(uri)?.use { out ->
-                writeBackup(out, settings)
+                writeBackupZip(context, out, settings)
             } ?: false
         } catch (_: Exception) {
             false
         }
     }
 
-    fun readBackupFromUri(context: Context, uri: android.net.Uri): BackupInfo? {
+    fun readBackupFromUri(context: Context, uri: Uri): BackupInfo? {
+        val backupDir = File(context.cacheDir, "backups").apply { mkdirs() }
+        val pendingFontFile = File(backupDir, PENDING_CUSTOM_FONT_FILENAME)
+        pendingFontFile.delete()
+
         return try {
-            val json = context.contentResolver.openInputStream(uri)?.use { input ->
-                readBackup(input)
-            } ?: return null
-            inspectBackup(json)
+            context.contentResolver.openInputStream(uri)?.use { rawInput ->
+                val buffered = BufferedInputStream(rawInput)
+                if (isZipStream(buffered)) {
+                    var jsonString: String? = null
+                    var hasExtractedFont = false
+                    ZipInputStream(buffered).use { zipIn ->
+                        var entry = zipIn.nextEntry
+                        while (entry != null) {
+                            val name = entry.name
+                            if (!entry.isDirectory && !name.contains("..")) {
+                                val simpleName = name.substringAfterLast('/')
+                                when {
+                                    simpleName == BACKUP_JSON_ENTRY ||
+                                        (jsonString == null && simpleName.endsWith(".json", ignoreCase = true)) -> {
+                                        val bytes = readBoundedBytes(zipIn, MAX_JSON_BYTES)
+                                        if (bytes != null) {
+                                            jsonString = bytes.toString(Charsets.UTF_8)
+                                        }
+                                    }
+                                    simpleName == CUSTOM_FONT_FILENAME -> {
+                                        if (copyBoundedToFile(zipIn, pendingFontFile, MAX_FONT_BYTES)) {
+                                            hasExtractedFont = true
+                                        } else {
+                                            pendingFontFile.delete()
+                                        }
+                                    }
+                                }
+                            }
+                            zipIn.closeEntry()
+                            entry = zipIn.nextEntry
+                        }
+                    }
+                    val info = jsonString?.let { inspectBackup(it) }
+                    if (info == null) {
+                        pendingFontFile.delete()
+                        null
+                    } else if (hasExtractedFont && pendingFontFile.exists()) {
+                        info.copy(hasCustomFontFile = true, stagedCustomFontFile = pendingFontFile)
+                    } else {
+                        pendingFontFile.delete()
+                        info
+                    }
+                } else {
+                    val bytes = readBoundedBytes(buffered, MAX_JSON_BYTES) ?: return null
+                    inspectBackup(bytes.toString(Charsets.UTF_8))
+                }
+            }
         } catch (_: Exception) {
+            pendingFontFile.delete()
             null
         }
+    }
+
+    /**
+     * Installs any staged auxiliary files (such as an imported custom_font.ttf) into app storage
+     * and normalizes file paths in the returned [HapticsSettings] for the current app/device.
+     */
+    fun applyRestoredFiles(context: Context, info: BackupInfo): HapticsSettings {
+        val destFont = File(context.filesDir, CUSTOM_FONT_FILENAME)
+        val stagedFont = info.stagedCustomFontFile
+        if (stagedFont != null && stagedFont.exists()) {
+            try {
+                val tempDest = File(context.filesDir, "$CUSTOM_FONT_FILENAME.tmp")
+                stagedFont.inputStream().use { input ->
+                    tempDest.outputStream().use { output -> input.copyTo(output) }
+                }
+                if (!tempDest.renameTo(destFont)) {
+                    tempDest.copyTo(destFont, overwrite = true)
+                    tempDest.delete()
+                }
+            } finally {
+                stagedFont.delete()
+            }
+        }
+
+        val rawFontPath = info.settings.customFontPath
+        val pointsToCustomFontFile = rawFontPath == CUSTOM_FONT_FILENAME ||
+            rawFontPath?.endsWith("/$CUSTOM_FONT_FILENAME") == true ||
+            rawFontPath?.endsWith("\\$CUSTOM_FONT_FILENAME") == true
+
+        val normalizedFontPath = when {
+            pointsToCustomFontFile && destFont.exists() -> destFont.absolutePath
+            pointsToCustomFontFile -> null
+            else -> rawFontPath
+        }
+
+        return info.settings.copy(customFontPath = normalizedFontPath)
+    }
+
+    fun clearStagedRestoreFiles(info: BackupInfo?) {
+        info?.stagedCustomFontFile?.delete()
     }
 }

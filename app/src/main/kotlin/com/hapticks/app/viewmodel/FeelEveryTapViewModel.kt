@@ -52,6 +52,10 @@ class FeelEveryTapViewModel(
     private val _isBatterySaverActive = MutableStateFlow(false)
     val isBatterySaverActive: StateFlow<Boolean> = _isBatterySaverActive.asStateFlow()
 
+    private val _showDonatePopupOnLaunch = MutableStateFlow(false)
+    val showDonatePopupOnLaunch: StateFlow<Boolean> = _showDonatePopupOnLaunch.asStateFlow()
+    private var hasRecordedLaunch = false
+
     private val batterySaverReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action == PowerManager.ACTION_POWER_SAVE_MODE_CHANGED) {
@@ -375,6 +379,23 @@ class FeelEveryTapViewModel(
     fun restoreAllSettings(newSettings: HapticsSettings) {
         viewModelScope.launch {
             preferences.restoreAll(newSettings)
+        }
+    }
+
+    fun recordAppLaunchIfNeeded(currentVersion: String) {
+        if (hasRecordedLaunch) return
+        hasRecordedLaunch = true
+        viewModelScope.launch {
+            if (preferences.recordAppLaunchAndShouldShowDonate(currentVersion)) {
+                _showDonatePopupOnLaunch.value = true
+            }
+        }
+    }
+
+    fun dismissLaunchDonatePopup() {
+        _showDonatePopupOnLaunch.value = false
+        viewModelScope.launch {
+            preferences.markDonatePopupShown()
         }
     }
 

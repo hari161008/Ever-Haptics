@@ -94,6 +94,32 @@ import java.util.Locale
 private const val RATE_REVIEW_URL =
     "https://docs.google.com/forms/d/e/1FAIpQLSci14N7YdirM32f2I7bT6GBv_sQ3KJ4hjM6qDKTVZfsCuIPtw/viewform?usp=header"
 
+private enum class DonateDialogTarget(
+    val title: String,
+    val description: String,
+    val url: String,
+    val badgeVariant: PetalBadgeVariant,
+) {
+    DONATE(
+        title = "Donate",
+        description = "Choose how you'd like to open the donation page:",
+        url = DonateUrls.DEFAULT_DONATE_URL,
+        badgeVariant = PetalBadgeVariant.PRIMARY,
+    ),
+    BUY_ME_A_COFFEE(
+        title = "Buy Me A Coffee",
+        description = "Choose how you'd like to open Buy Me A Coffee:",
+        url = DonateUrls.BUY_ME_A_COFFEE_URL,
+        badgeVariant = PetalBadgeVariant.TERTIARY,
+    ),
+    GITHUB_SPONSOR(
+        title = "GitHub Sponsors",
+        description = "Choose how you'd like to open GitHub Sponsors:",
+        url = DonateUrls.GITHUB_SPONSORS_URL,
+        badgeVariant = PetalBadgeVariant.ERROR,
+    ),
+}
+
 private val PresetColors = listOf(
     Color(0xFF6750A4), Color(0xFF0061A4), Color(0xFF006A60), Color(0xFF436916),
     Color(0xFF984061), Color(0xFF006874), Color(0xFF705D00), Color(0xFFBF0031),
@@ -109,12 +135,12 @@ fun SettingsScreen(
     onAmoledBlackChange: (Boolean) -> Unit,
     onSeedColorChange: (Int) -> Unit = {},
     onBatterySaverDetectionChange: (Boolean) -> Unit = {},
-    onAutoCheckUpdatesChange: (Boolean) -> Unit = {},
     onPredictiveBackChange: (Boolean) -> Unit = {},
     onDepthBlurChange: (Boolean) -> Unit = {},
     onOpenRateReview: () -> Unit = {},
     onOpenReviews: () -> Unit = {},
     onOpenExploreApps: () -> Unit = {},
+    onOpenDonateWebView: (url: String, title: String) -> Unit = { _, _ -> },
     onOpenUpdates: () -> Unit = {},
     onOpenFonts: () -> Unit = {},
     onOpenPrivacyPolicy: () -> Unit = {},
@@ -137,9 +163,10 @@ fun SettingsScreen(
     var showBackupDialog by remember { mutableStateOf(false) }
     var pendingRestoreInfo by remember { mutableStateOf<BackupInfo?>(null) }
     var showRestoreDialog by remember { mutableStateOf(false) }
+    var donateDialogTarget by remember { mutableStateOf<DonateDialogTarget?>(null) }
 
     val saveBackupLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/json")
+        ActivityResultContracts.CreateDocument("application/zip")
     ) { uri ->
         if (uri != null) {
             scope.launch {
@@ -250,18 +277,6 @@ fun SettingsScreen(
                             onClick = onOpenUpdates,
                         )
                     }
-                    row { position ->
-                        PetalGroupToggleRow(
-                            icon = Icons.Rounded.Autorenew,
-                            title = "Auto-check on launch",
-                            subtitle = "Get notified when a new version is available",
-                            checked = settings.autoCheckUpdatesEnabled,
-                            onCheckedChange = onAutoCheckUpdatesChange,
-                            position = position,
-                            badgeShape = PetalMaterialShapes.Clover8Leaf,
-                            variant = PetalBadgeVariant.SECONDARY,
-                        )
-                    }
                 }
             }
 
@@ -304,6 +319,19 @@ fun SettingsScreen(
                             badgeShape = PetalMaterialShapes.Clover4Leaf,
                             variant = PetalBadgeVariant.TERTIARY,
                             onClick = onOpenExploreApps,
+                        )
+                    }
+                }
+                if (AppFeatures.isDonationAvailable) {
+                    row { position ->
+                        PetalGroupRow(
+                            icon = Icons.Rounded.Favorite,
+                            title = "Donate",
+                            subtitle = "Support this open source project",
+                            position = position,
+                            badgeShape = PetalMaterialShapes.Heart,
+                            variant = PetalBadgeVariant.ERROR,
+                            onClick = { donateDialogTarget = DonateDialogTarget.DONATE },
                         )
                     }
                 }
@@ -449,11 +477,7 @@ fun SettingsScreen(
                         badgeShape = PetalMaterialShapes.Clover4Leaf,
                         variant = PetalBadgeVariant.TERTIARY,
                         onClick = {
-                            try {
-                                restoreLauncher.launch("application/json")
-                            } catch (_: Exception) {
-                                restoreLauncher.launch("*/*")
-                            }
+                            restoreLauncher.launch("*/*")
                         },
                     )
                 }
@@ -476,82 +500,101 @@ fun SettingsScreen(
             }
 
             // ── About ──
-            PetalSection(title = "About", modifier = Modifier.entrance(5)) {
-                row { position ->
-                    PetalGroupRow(
-                        icon = PetalIcons.Vibration,
-                        title = "Ever Haptics",
-                        subtitle = "Version $appVersion  |  by SVHP",
-                        position = position,
-                        badgeShape = PetalMaterialShapes.Cookie12Sided,
-                        trailing = {
-                            Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = CircleShape) {
-                                Text(
-                                    "v$appVersion",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                )
-                            }
-                        },
-                    )
-                }
-                row { position ->
-                    PetalGroupRow(
-                        icon = PetalIcons.Vibration,
-                        title = "Haptics check",
-                        subtitle = "Test vibration on this phone and see what the engine is using",
-                        position = position,
-                        badgeShape = PetalMaterialShapes.Sunny,
-                        variant = PetalBadgeVariant.SECONDARY,
-                        enabled = hapticEngine != null,
-                        onClick = { showHapticCheck = true },
-                    )
-                }
-                row { position ->
-                    PetalGroupRow(
-                        icon = Icons.Rounded.Code,
-                        title = "GitHub",
-                        subtitle = "Source code | Releases | Issue tracker",
-                        position = position,
-                        badgeShape = PetalMaterialShapes.Burst,
-                        variant = PetalBadgeVariant.SECONDARY,
-                        onClick = { openUrl("https://github.com/hari161008/Ever-Haptics") },
-                    )
-                }
-                row { position ->
-                    PetalGroupRow(
-                        icon = Icons.Rounded.Forum,
-                        title = "Telegram App Support Group",
-                        subtitle = "Announcements | Updates | Bug Fixes | Support",
-                        position = position,
-                        badgeShape = PetalMaterialShapes.Flower,
-                        variant = PetalBadgeVariant.TERTIARY,
-                        onClick = { openUrl("https://t.me/EverlastingAndroidTweak") },
-                    )
-                }
-                row { position ->
-                    PetalGroupRow(
-                        icon = Icons.Rounded.Campaign,
-                        title = "App Recommending Channel",
-                        subtitle = "Discover | Explore | Cool Apps",
-                        position = position,
-                        badgeShape = PetalMaterialShapes.Pentagon,
-                        onClick = { openUrl("https://t.me/CoolAppStore") },
-                    )
-                }
-                if (AppFeatures.isPlayStore) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .entrance(5),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                PetalSection(title = "About") {
                     row { position ->
                         PetalGroupRow(
-                            icon = Icons.Rounded.PrivacyTip,
-                            title = "Privacy Policy",
-                            subtitle = "How Ever Haptics protects your privacy",
+                            icon = PetalIcons.Vibration,
+                            title = "Ever Haptics",
+                            subtitle = "Version $appVersion  |  by SVHP",
                             position = position,
-                            badgeShape = PetalMaterialShapes.Clover4Leaf,
-                            variant = PetalBadgeVariant.SECONDARY,
-                            onClick = onOpenPrivacyPolicy,
+                            badgeShape = PetalMaterialShapes.Cookie12Sided,
+                            trailing = {
+                                Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = CircleShape) {
+                                    Text(
+                                        "v$appVersion",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                    )
+                                }
+                            },
                         )
+                    }
+                    row { position ->
+                        PetalGroupRow(
+                            icon = PetalIcons.Vibration,
+                            title = "Haptics check",
+                            subtitle = "Test vibration on this phone and see what the engine is using",
+                            position = position,
+                            badgeShape = PetalMaterialShapes.Sunny,
+                            variant = PetalBadgeVariant.SECONDARY,
+                            enabled = hapticEngine != null,
+                            onClick = { showHapticCheck = true },
+                        )
+                    }
+                }
+
+                if (AppFeatures.isDonationAvailable) {
+                    DonateContainer(
+                        onDonateClick = { donateDialogTarget = DonateDialogTarget.DONATE },
+                        onBuyMeACoffeeClick = { donateDialogTarget = DonateDialogTarget.BUY_ME_A_COFFEE },
+                        onGitHubSponsorClick = { donateDialogTarget = DonateDialogTarget.GITHUB_SPONSOR },
+                        onUpiClick = { openUrl(DonateUrls.DEFAULT_DONATE_URL) },
+                    )
+                }
+
+                PetalGroup {
+                    row { position ->
+                        PetalGroupRow(
+                            icon = Icons.Rounded.Code,
+                            title = "GitHub",
+                            subtitle = "Source code | Releases | Issue tracker",
+                            position = position,
+                            badgeShape = PetalMaterialShapes.Burst,
+                            variant = PetalBadgeVariant.SECONDARY,
+                            onClick = { openUrl("https://github.com/hari161008/Ever-Haptics") },
+                        )
+                    }
+                    row { position ->
+                        PetalGroupRow(
+                            icon = Icons.Rounded.Forum,
+                            title = "Telegram App Support Group",
+                            subtitle = "Announcements | Updates | Bug Fixes | Support",
+                            position = position,
+                            badgeShape = PetalMaterialShapes.Flower,
+                            variant = PetalBadgeVariant.TERTIARY,
+                            onClick = { openUrl("https://t.me/EverlastingAndroidTweak") },
+                        )
+                    }
+                    row { position ->
+                        PetalGroupRow(
+                            icon = Icons.Rounded.Campaign,
+                            title = "App Recommending Channel",
+                            subtitle = "Discover | Explore | Cool Apps",
+                            position = position,
+                            badgeShape = PetalMaterialShapes.Pentagon,
+                            onClick = { openUrl("https://t.me/CoolAppStore") },
+                        )
+                    }
+                    if (AppFeatures.isPlayStore) {
+                        row { position ->
+                            PetalGroupRow(
+                                icon = Icons.Rounded.PrivacyTip,
+                                title = "Privacy Policy",
+                                subtitle = "How Ever Haptics protects your privacy",
+                                position = position,
+                                badgeShape = PetalMaterialShapes.Clover4Leaf,
+                                variant = PetalBadgeVariant.SECONDARY,
+                                onClick = onOpenPrivacyPolicy,
+                            )
+                        }
                     }
                 }
             }
@@ -611,7 +654,7 @@ fun SettingsScreen(
                                     file
                                 )
                                 val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                    type = "application/json"
+                                    type = "application/zip"
                                     putExtra(Intent.EXTRA_STREAM, uri)
                                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                                 }
@@ -624,7 +667,7 @@ fun SettingsScreen(
                     onSave = {
                         showBackupDialog = false
                         val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
-                        saveBackupLauncher.launch("EverHaptics_backup_$timestamp.json")
+                        saveBackupLauncher.launch("EverHaptics_backup_$timestamp.zip")
                     }
                 )
             }
@@ -635,11 +678,13 @@ fun SettingsScreen(
                     info = info,
                     onDismiss = {
                         showRestoreDialog = false
+                        BackupManager.clearStagedRestoreFiles(info)
                         pendingRestoreInfo = null
                     },
                     onRestore = {
                         showRestoreDialog = false
-                        onRestoreAllSettings(info.settings)
+                        val restoredSettings = BackupManager.applyRestoredFiles(context, info)
+                        onRestoreAllSettings(restoredSettings)
                         pendingRestoreInfo = null
                         android.widget.Toast.makeText(
                             context,
@@ -648,6 +693,26 @@ fun SettingsScreen(
                         ).show()
                     }
                 )
+            }
+
+            if (AppFeatures.isDonationAvailable) {
+                donateDialogTarget?.let { target ->
+                    DonateOptionDialog(
+                        title = target.title,
+                        description = target.description,
+                        icon = Icons.Rounded.Favorite,
+                        badgeVariant = target.badgeVariant,
+                        onDismiss = { donateDialogTarget = null },
+                        onOpenBrowser = {
+                            donateDialogTarget = null
+                            openUrl(target.url)
+                        },
+                        onOpenInApp = {
+                            donateDialogTarget = null
+                            onOpenDonateWebView(target.url, target.title)
+                        },
+                    )
+                }
             }
         }
     }
@@ -1031,7 +1096,7 @@ private fun CreateBackupDialog(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = "Backup all Ever Haptics configurations, custom haptic sequences, sensitivities, and excluded apps.",
+                    text = "Backup all Ever Haptics settings, themes, custom fonts, haptic sequences, sensitivities, and excluded apps as a .zip archive.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -1113,6 +1178,12 @@ private fun RestoreBackupDialog(
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("Active Features:", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text("${info.activeFeaturesCount} configured", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                        }
+                        if (info.hasCustomFontFile) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("Custom Font:", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("Included", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                            }
                         }
                     }
                 }

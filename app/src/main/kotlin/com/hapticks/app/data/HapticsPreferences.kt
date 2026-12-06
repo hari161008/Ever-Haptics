@@ -302,6 +302,41 @@ class HapticsPreferences(context: Context) {
     suspend fun setMusicHapticsStrength(value: Float) = edit { it[Keys.MUSIC_HAPTICS_STRENGTH] = value.coerceIn(0f, 1f) }
     suspend fun setHasSeenWelcome(seen: Boolean) = edit { it[Keys.HAS_SEEN_WELCOME] = seen }
 
+    suspend fun recordAppLaunchAndShouldShowDonate(currentVersion: String): Boolean {
+        var shouldShowDonate = false
+        try {
+            dataStore.edit { p ->
+                val lastVersion = p[Keys.LAST_APP_VERSION]
+                val openCount = (p[Keys.APP_OPEN_COUNT] ?: 0) + 1
+                val alreadyShownInstall = p[Keys.DONATE_POPUP_SHOWN_INSTALL] ?: false
+                p[Keys.APP_OPEN_COUNT] = openCount
+
+                when {
+                    lastVersion == null -> {
+                        p[Keys.LAST_APP_VERSION] = currentVersion
+                        if (openCount == 2 && !alreadyShownInstall) {
+                            shouldShowDonate = true
+                        }
+                    }
+                    lastVersion != currentVersion -> {
+                        p[Keys.LAST_APP_VERSION] = currentVersion
+                        shouldShowDonate = true
+                    }
+                    openCount == 2 && !alreadyShownInstall -> {
+                        shouldShowDonate = true
+                    }
+                }
+            }
+        } catch (e: IOException) {
+            Log.w(TAG, "DataStore write failed", e)
+        }
+        return shouldShowDonate
+    }
+
+    suspend fun markDonatePopupShown() = edit { p ->
+        p[Keys.DONATE_POPUP_SHOWN_INSTALL] = true
+    }
+
     suspend fun restoreAll(settings: HapticsSettings) = edit { p ->
         p[Keys.GLOBAL_ENABLED] = settings.globalEnabled
         p[Keys.TAP_ENABLED] = settings.tapEnabled
@@ -504,6 +539,9 @@ class HapticsPreferences(context: Context) {
         val MUSIC_HAPTICS_SENSITIVITY = floatPreferencesKey("music_haptics_sensitivity")
         val MUSIC_HAPTICS_STRENGTH = floatPreferencesKey("music_haptics_strength")
         val HAS_SEEN_WELCOME = booleanPreferencesKey("has_seen_welcome")
+        val APP_OPEN_COUNT = intPreferencesKey("app_open_count")
+        val DONATE_POPUP_SHOWN_INSTALL = booleanPreferencesKey("donate_popup_shown_install")
+        val LAST_APP_VERSION = stringPreferencesKey("last_app_version")
     }
 
     private companion object {

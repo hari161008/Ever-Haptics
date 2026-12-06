@@ -73,6 +73,23 @@ fun PrivacyPolicyWebViewScreen(
     )
 }
 
+@Composable
+fun DonateWebViewScreen(
+    url: String,
+    title: String,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    InAppWebViewScreen(
+        url = url,
+        errorLabel = "Unable to load $title",
+        shareSubject = "Ever Haptics — $title",
+        shareChooserTitle = "Share $title",
+        onBack = onBack,
+        modifier = modifier,
+    )
+}
+
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 private fun InAppWebViewScreen(
