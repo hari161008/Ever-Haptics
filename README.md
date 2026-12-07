@@ -144,3 +144,33 @@ Ever Haptics is crafted using modern Android development practices and the lates
 19. 🔙 **Predictive Back Navigation** – Seamless Android 14+ predictive back transitions and expressive screen dismiss animations.
 20. ✨ **Expressive Splash** – Fluid vector ripples and glyph morphs celebrating tactile feedback at launch.
 21. 🎨 **Dynamic Theming** – Adapts to Material You wallpaper tones with 12 handcrafted color seeds and pure AMOLED dark mode.
+
+---
+
+# Fonts Used And Their Licenses Available In Their Respective Website
+
+All built-in fonts below are licensed under the **SIL Open Font License, Version 1.1** (see `NOTICE` and `THIRD_PARTY_LICENSES/OFL-1.1.txt`).
+
+┈➤ [Playwrite USA Modern](https://fonts.google.com/specimen/Playwrite+US+Modern)<br><br>
+┈➤ [Comfortaa](https://fonts.google.com/specimen/Comfortaa)<br><br>
+┈➤ [Patrick Hand](https://fonts.google.com/specimen/Patrick+Hand)<br><br>
+┈➤ [Gochi Hand](https://fonts.google.com/specimen/Gochi+Hand)<br><br>
+┈➤ [Advent Pro](https://fonts.google.com/specimen/Advent+Pro)<br><br>
+┈➤ [Righteous](https://fonts.google.com/specimen/Righteous)<br><br>
+┈➤ [Silkscreen](https://fonts.google.com/specimen/Silkscreen)<br><br>
+┈➤ [DotGothic16](https://fonts.google.com/specimen/DotGothic16)<br><br>
+┈➤ [Fredoka](https://fonts.google.com/specimen/Fredoka)<br><br>
+┈➤ [Sniglet](https://fonts.google.com/specimen/Sniglet)<br><br>
+┈➤ [Aldrich](https://fonts.google.com/specimen/Aldrich)<br><br>
+┈➤ [Bruno Ace SC](https://fonts.google.com/specimen/Bruno+Ace+SC)<br><br>
+┈➤ [Russo One](https://fonts.google.com/specimen/Russo+One)<br><br>
+┈➤ [Sarpanch](https://fonts.google.com/specimen/Sarpanch)<br><br>
+┈➤ [Nova Square](https://fonts.google.com/specimen/Nova+Square)<br><br>
+┈➤ [Turret Road](https://fonts.google.com/specimen/Turret+Road)<br><br>
+┈➤ [MedievalSharp](https://fonts.google.com/specimen/MedievalSharp)<br><br>
+┈➤ [Pirata One](https://fonts.google.com/specimen/Pirata+One)<br><br>
+┈➤ [Eater](https://fonts.google.com/specimen/Eater)<br><br>
+┈➤ [Audiowide](https://fonts.google.com/specimen/Audiowide)<br><br>
+┈➤ [Black Ops One](https://fonts.google.com/specimen/Black+Ops+One)<br><br>
+┈➤ [Grenze Gotisch](https://fonts.google.com/specimen/Grenze+Gotisch)<br><br>
+┈➤ [VT323](https://fonts.google.com/specimen/VT323)

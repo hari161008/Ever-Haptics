@@ -198,19 +198,21 @@ fun CustomFontScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = padding.calculateTopPadding())
-                .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 24.dp + navBarBottom),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(top = padding.calculateTopPadding()),
         ) {
-            // ── Live Preview Container ──
-            Card(
-                shape = RoundedCornerShape(28.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                ),
-                modifier = Modifier.fillMaxWidth(),
+            // ── Pinned Live Preview Container (locked from scrolling) ──
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 8.dp),
             ) {
+                Card(
+                    shape = RoundedCornerShape(28.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -291,13 +293,33 @@ fun CustomFontScreen(
                             )
                         }
                     }
+                }
+            }
+            }
 
-                    HorizontalDivider(
-                        modifier = Modifier.padding(vertical = 4.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-                    )
-
-                    // ── Font Adjustments ──
+            // ── Scrollable Font Controls & Font List ──
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 24.dp + navBarBottom),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Card(
+                    shape = RoundedCornerShape(28.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        // ── Font Adjustments ──
                     Column(modifier = Modifier.fillMaxWidth()) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -702,105 +724,107 @@ fun CustomFontScreen(
                 }
             }
 
-            // ── Built-in Fonts Section ──
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "Fonts",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.padding(start = 4.dp),
-                )
+            // ── Categorized Built-in Fonts Sections ──
+            val fontCategories = remember { BuiltInAppFonts.groupBy { it.category }.entries.toList() }
+            fontCategories.forEach { (category, fontsInCategory) ->
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = category,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.padding(start = 4.dp),
+                    )
 
-                Surface(
-                    shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(6.dp),
+                    Surface(
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
-                        BuiltInAppFonts.forEachIndexed { index, fontItem ->
-                            val isSelected = (selectedFontId == fontItem.id) ||
-                                (fontItem.id == AppFontConstants.FONT_ID_SYSTEM &&
-                                    (selectedFontId.isEmpty() || selectedFontId == "system" || (selectedFontId.startsWith("/") && !File(selectedFontId).exists())))
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(6.dp),
+                        ) {
+                            fontsInCategory.forEachIndexed { index, fontItem ->
+                                val isSelected = (selectedFontId == fontItem.id) ||
+                                    (fontItem.id == AppFontConstants.FONT_ID_SYSTEM &&
+                                        (selectedFontId.isEmpty() || selectedFontId == "system" || (selectedFontId.startsWith("/") && !File(selectedFontId).exists())))
 
-                            val targetBg = if (isSelected) {
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
-                            } else {
-                                Color.Transparent
-                            }
-                            val animatedBg by animateColorAsState(targetBg, label = "fontItemBg")
+                                val targetBg = if (isSelected) {
+                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+                                } else {
+                                    Color.Transparent
+                                }
+                                val animatedBg by animateColorAsState(targetBg, label = "fontItemBg")
 
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(18.dp))
-                                    .background(animatedBg)
-                                    .clickable {
-                                        selectedFontId = fontItem.id
-                                        val pathToSave = if (fontItem.id == AppFontConstants.FONT_ID_SYSTEM) null else fontItem.id
-                                        onCustomFontPathChange(pathToSave)
-                                    }
-                                    .padding(horizontal = 8.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                IconButton(
-                                    onClick = { inspectingFontItem = fontItem },
-                                    modifier = Modifier.size(38.dp),
+                                val selectFont = {
+                                    selectedFontId = fontItem.id
+                                    val pathToSave = if (fontItem.id == AppFontConstants.FONT_ID_SYSTEM) null else fontItem.id
+                                    onCustomFontPathChange(pathToSave)
+                                }
+
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(18.dp))
+                                        .background(animatedBg)
+                                        .clickable(onClick = selectFont)
+                                        .padding(horizontal = 8.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Info,
-                                        contentDescription = "About & License for ${fontItem.name}",
-                                        tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    IconButton(
+                                        onClick = { inspectingFontItem = fontItem },
+                                        modifier = Modifier.size(38.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Info,
+                                            contentDescription = "About & License for ${fontItem.name}",
+                                            tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+
+                                    Spacer(Modifier.width(8.dp))
+
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = fontItem.name,
+                                            fontFamily = fontItem.fontFamily,
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Text(
+                                            text = "${fontItem.styleTag} • ${fontItem.designer.split(",").firstOrNull() ?: fontItem.designer}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+
+                                    Spacer(Modifier.width(8.dp))
+
+                                    RadioButton(
+                                        selected = isSelected,
+                                        onClick = selectFont,
                                     )
                                 }
 
-                                Spacer(Modifier.width(8.dp))
-
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = fontItem.name,
-                                        fontFamily = fontItem.fontFamily,
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    Text(
-                                        text = "${fontItem.styleTag} • ${fontItem.designer.split(",").firstOrNull() ?: fontItem.designer}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
+                                if (index < fontsInCategory.size - 1) {
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
                                     )
                                 }
-
-                                Spacer(Modifier.width(8.dp))
-
-                                RadioButton(
-                                    selected = isSelected,
-                                    onClick = {
-                                        selectedFontId = fontItem.id
-                                        val pathToSave = if (fontItem.id == AppFontConstants.FONT_ID_SYSTEM) null else fontItem.id
-                                        onCustomFontPathChange(pathToSave)
-                                    },
-                                )
-                            }
-
-                            if (index < BuiltInAppFonts.size - 1) {
-                                HorizontalDivider(
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-                                )
                             }
                         }
                     }
                 }
             }
+        }
         }
     }
 
