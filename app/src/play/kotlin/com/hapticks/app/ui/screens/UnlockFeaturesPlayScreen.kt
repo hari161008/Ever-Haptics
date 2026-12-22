@@ -7,15 +7,15 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,6 +39,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -72,20 +74,23 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -100,6 +105,7 @@ import com.hapticks.app.ui.components.rememberPetalHeaderScrollBehavior
 import com.hapticks.app.ui.theme.ExpressiveShapeHolder
 import com.hapticks.app.ui.theme.PetalMaterialShapes
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
 fun UnlockFeaturesPlayScreen(
@@ -112,7 +118,9 @@ fun UnlockFeaturesPlayScreen(
     val scrollBehavior = rememberPetalHeaderScrollBehavior()
 
     val proState by PlayProManager.state.collectAsState()
-    var selectedTab by remember { mutableIntStateOf(0) } // 0 = Monthly (default), 1 = Forever
+    val pagerState = rememberPagerState(initialPage = 0, pageCount = { 2 })
+    val coroutineScope = rememberCoroutineScope()
+    val density = LocalDensity.current
     var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
     val cardShape = PetalContainmentDefaults.shape
@@ -230,8 +238,7 @@ fun UnlockFeaturesPlayScreen(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = padding.calculateTopPadding())
-                .padding(horizontal = 16.dp),
+                .padding(top = padding.calculateTopPadding()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(
                 top = 12.dp,
@@ -240,10 +247,12 @@ fun UnlockFeaturesPlayScreen(
         ) {
             if (proState.isPurchasedPro) {
                 item(key = "unlocked_active_banner") {
-                    UnlockedActiveBannerCard(
-                        cardShape = cardShape,
-                        unlockedPlanLabel = unlockedPlanLabel,
-                    )
+                    Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                        UnlockedActiveBannerCard(
+                            cardShape = cardShape,
+                            unlockedPlanLabel = unlockedPlanLabel,
+                        )
+                    }
                 }
             }
 
@@ -252,6 +261,7 @@ fun UnlockFeaturesPlayScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
                         .height(IntrinsicSize.Max),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
@@ -289,37 +299,26 @@ fun UnlockFeaturesPlayScreen(
                     "Monthly" to Icons.Outlined.CalendarMonth,
                     "Forever" to Icons.Outlined.AllInclusive,
                 )
+                val pagerProgress = (pagerState.currentPage + pagerState.currentPageOffsetFraction).coerceIn(0f, 1f)
+                val screenWidthPx = with(density) { configuration.screenWidthDp.dp.toPx() }.coerceAtLeast(1f)
                 BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
                         .height(outerRadius * 2)
                         .clip(outerCapsule)
                         .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                         .padding(innerPadding),
                 ) {
                     val tabWidth = (maxWidth - innerPadding) / 2f
-                    val slideFraction by animateFloatAsState(
-                        targetValue = selectedTab.toFloat(),
-                        animationSpec = spring(
-                            dampingRatio = 0.68f,
-                            stiffness = Spring.StiffnessMediumLow,
-                        ),
-                        label = "unlockPillSlideFraction",
-                    )
-                    val indicatorOffset by animateDpAsState(
-                        targetValue = if (selectedTab == 0) 0.dp else tabWidth + innerPadding,
-                        animationSpec = spring(
-                            dampingRatio = 0.68f,
-                            stiffness = Spring.StiffnessMediumLow,
-                        ),
-                        label = "unlockPillOffset",
-                    )
-                    val midMotion = (1f - kotlin.math.abs(slideFraction * 2f - 1f)).coerceIn(0f, 1f)
+                    val travelDistancePx = with(density) { (tabWidth + innerPadding).toPx() }.coerceAtLeast(1f)
+                    val indicatorOffset = (tabWidth + innerPadding) * pagerProgress
+                    val midMotion = (1f - kotlin.math.abs(pagerProgress * 2f - 1f)).coerceIn(0f, 1f)
                     val stretchX = 1f + midMotion * 0.14f
                     val squashY = 1f - midMotion * 0.08f
                     val primaryCol = MaterialTheme.colorScheme.primary
 
-                    // Sliding jelly pill indicator
+                    // Sliding & draggable jelly pill indicator
                     Box(
                         modifier = Modifier
                             .offset(x = indicatorOffset)
@@ -334,38 +333,57 @@ fun UnlockFeaturesPlayScreen(
                     )
 
                     Row(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .pointerInput(travelDistancePx, screenWidthPx) {
+                                detectHorizontalDragGestures(
+                                    onHorizontalDrag = { change, dragAmount ->
+                                        change.consume()
+                                        val deltaRatio = dragAmount / travelDistancePx
+                                        coroutineScope.launch {
+                                            pagerState.scrollBy(deltaRatio * screenWidthPx)
+                                        }
+                                    },
+                                    onDragEnd = {
+                                        val current = (pagerState.currentPage + pagerState.currentPageOffsetFraction).coerceIn(0f, 1f)
+                                        val target = if (current >= 0.5f) 1 else 0
+                                        coroutineScope.launch {
+                                            pagerState.animateScrollToPage(
+                                                page = target,
+                                                animationSpec = spring(
+                                                    dampingRatio = 0.72f,
+                                                    stiffness = Spring.StiffnessMediumLow,
+                                                ),
+                                            )
+                                        }
+                                    },
+                                    onDragCancel = {
+                                        val current = (pagerState.currentPage + pagerState.currentPageOffsetFraction).coerceIn(0f, 1f)
+                                        val target = if (current >= 0.5f) 1 else 0
+                                        coroutineScope.launch {
+                                            pagerState.animateScrollToPage(
+                                                page = target,
+                                                animationSpec = spring(
+                                                    dampingRatio = 0.72f,
+                                                    stiffness = Spring.StiffnessMediumLow,
+                                                ),
+                                            )
+                                        }
+                                    },
+                                )
+                            },
                         horizontalArrangement = Arrangement.spacedBy(innerPadding),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         tabs.forEachIndexed { index, (label, icon) ->
-                            val isSelected = selectedTab == index
-                            val fgAnim by animateColorAsState(
-                                targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                                label = "unlockPillFg_$index",
+                            val selectionWeight = if (index == 0) (1f - pagerProgress) else pagerProgress
+                            val fgColor = lerp(
+                                MaterialTheme.colorScheme.onSurfaceVariant,
+                                MaterialTheme.colorScheme.onPrimary,
+                                selectionWeight,
                             )
-                            val iconScale by animateFloatAsState(
-                                targetValue = if (isSelected) 1.14f else 0.94f,
-                                animationSpec = spring(
-                                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                                    stiffness = Spring.StiffnessMedium,
-                                ),
-                                label = "unlockPillIconScale_$index",
-                            )
-                            val iconRotation by animateFloatAsState(
-                                targetValue = when {
-                                    index == 1 && isSelected -> 180f
-                                    index == 0 && isSelected -> 0f
-                                    index == 0 && !isSelected -> -12f
-                                    else -> 0f
-                                },
-                                animationSpec = spring(
-                                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                                    stiffness = Spring.StiffnessMediumLow,
-                                ),
-                                label = "unlockPillIconRot_$index",
-                            )
+                            val iconScale = 0.94f + selectionWeight * 0.20f
+                            val iconRotation = if (index == 1) selectionWeight * 180f else -12f * (1f - selectionWeight)
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
@@ -375,8 +393,14 @@ fun UnlockFeaturesPlayScreen(
                                         interactionSource = remember { MutableInteractionSource() },
                                         indication = null,
                                     ) {
-                                        if (selectedTab != index) {
-                                            selectedTab = index
+                                        coroutineScope.launch {
+                                            pagerState.animateScrollToPage(
+                                                page = index,
+                                                animationSpec = spring(
+                                                    dampingRatio = 0.72f,
+                                                    stiffness = Spring.StiffnessMediumLow,
+                                                ),
+                                            )
                                         }
                                     },
                                 contentAlignment = Alignment.Center,
@@ -389,7 +413,7 @@ fun UnlockFeaturesPlayScreen(
                                     Icon(
                                         icon,
                                         contentDescription = null,
-                                        tint = fgAnim,
+                                        tint = fgColor,
                                         modifier = Modifier
                                             .size(17.dp)
                                             .graphicsLayer {
@@ -402,8 +426,8 @@ fun UnlockFeaturesPlayScreen(
                                     Text(
                                         text = label,
                                         style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                        color = fgAnim,
+                                        fontWeight = if (selectionWeight >= 0.5f) FontWeight.Bold else FontWeight.Medium,
+                                        color = fgColor,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
@@ -415,155 +439,146 @@ fun UnlockFeaturesPlayScreen(
             }
 
             // ── 4. Expressive bento money containers (2-col + 1-wide) ──────
-            if (selectedTab == 0) {
-                itemsIndexed(
-                    items = monthlyRows,
-                    key = { rowIndex, _ -> "monthly_row_$rowIndex" },
-                ) { _, row ->
-                    when (row) {
-                        is PriceBentoRow.Pair -> {
-                            val firstTier = PlayProManager.MONTHLY_TIERS[row.firstIdx]
-                            val secondTier = PlayProManager.MONTHLY_TIERS[row.secondIdx]
-                            val firstPrice = proState.monthlyPrices[firstTier.basePlanId]
-                                ?: remember(firstTier.inrAmount, configuration) {
-                                    PlayProManager.formatFallbackPrice(firstTier.inrAmount, context)
-                                }
-                            val secondPrice = proState.monthlyPrices[secondTier.basePlanId]
-                                ?: remember(secondTier.inrAmount, configuration) {
-                                    PlayProManager.formatFallbackPrice(secondTier.inrAmount, context)
-                                }
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(IntrinsicSize.Max),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                CompactPriceBentoCard(
-                                    index = row.firstIdx,
-                                    amountLabel = firstPrice,
-                                    isUnlocked = proState.isPurchasedPro,
-                                    cardShape = cardShape,
-                                    pillShape = pillShape,
-                                    onClick = {
-                                        (context as? Activity)?.let {
-                                            PlayProManager.launchMonthlyPurchase(it, firstTier.basePlanId)
-                                        }
-                                    },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .fillMaxHeight(),
-                                )
-                                CompactPriceBentoCard(
-                                    index = row.secondIdx,
-                                    amountLabel = secondPrice,
-                                    isUnlocked = proState.isPurchasedPro,
-                                    cardShape = cardShape,
-                                    pillShape = pillShape,
-                                    onClick = {
-                                        (context as? Activity)?.let {
-                                            PlayProManager.launchMonthlyPurchase(it, secondTier.basePlanId)
-                                        }
-                                    },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .fillMaxHeight(),
-                                )
-                            }
-                        }
-                        is PriceBentoRow.Wide -> {
-                            val tier = PlayProManager.MONTHLY_TIERS[row.idx]
-                            val displayPrice = proState.monthlyPrices[tier.basePlanId]
-                                ?: remember(tier.inrAmount, configuration) {
-                                    PlayProManager.formatFallbackPrice(tier.inrAmount, context)
-                                }
-                            WidePriceBentoCard(
-                                index = row.idx,
-                                amountLabel = displayPrice,
-                                isUnlocked = proState.isPurchasedPro,
-                                cardShape = cardShape,
-                                pillShape = pillShape,
-                                onClick = {
-                                    (context as? Activity)?.let {
-                                        PlayProManager.launchMonthlyPurchase(it, tier.basePlanId)
+            item(key = "plan_pricing_pages") {
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.fillMaxWidth(),
+                    userScrollEnabled = false,
+                    beyondViewportPageCount = 1,
+                    verticalAlignment = Alignment.Top,
+                ) { tab ->
+                    val rows = if (tab == 0) monthlyRows else foreverRows
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        rows.forEach { row ->
+                            when (row) {
+                                is PriceBentoRow.Pair -> {
+                                    val firstPrice = if (tab == 0) {
+                                        val firstTier = PlayProManager.MONTHLY_TIERS[row.firstIdx]
+                                        proState.monthlyPrices[firstTier.basePlanId]
+                                            ?: remember(firstTier.inrAmount, configuration) {
+                                                PlayProManager.formatFallbackPrice(firstTier.inrAmount, context)
+                                            }
+                                    } else {
+                                        val firstTier = PlayProManager.FOREVER_TIERS[row.firstIdx]
+                                        proState.foreverPrices[firstTier.productId]
+                                            ?: remember(firstTier.inrAmount, configuration) {
+                                                PlayProManager.formatFallbackPrice(firstTier.inrAmount, context)
+                                            }
                                     }
-                                },
-                            )
-                        }
-                    }
-                }
-            } else {
-                itemsIndexed(
-                    items = foreverRows,
-                    key = { rowIndex, _ -> "forever_row_$rowIndex" },
-                ) { _, row ->
-                    when (row) {
-                        is PriceBentoRow.Pair -> {
-                            val firstTier = PlayProManager.FOREVER_TIERS[row.firstIdx]
-                            val secondTier = PlayProManager.FOREVER_TIERS[row.secondIdx]
-                            val firstPrice = proState.foreverPrices[firstTier.productId]
-                                ?: remember(firstTier.inrAmount, configuration) {
-                                    PlayProManager.formatFallbackPrice(firstTier.inrAmount, context)
-                                }
-                            val secondPrice = proState.foreverPrices[secondTier.productId]
-                                ?: remember(secondTier.inrAmount, configuration) {
-                                    PlayProManager.formatFallbackPrice(secondTier.inrAmount, context)
-                                }
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(IntrinsicSize.Max),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                CompactPriceBentoCard(
-                                    index = row.firstIdx,
-                                    amountLabel = firstPrice,
-                                    isUnlocked = proState.isPurchasedPro,
-                                    cardShape = cardShape,
-                                    pillShape = pillShape,
-                                    onClick = {
-                                        (context as? Activity)?.let {
-                                            PlayProManager.launchForeverPurchase(it, firstTier.productId)
-                                        }
-                                    },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .fillMaxHeight(),
-                                )
-                                CompactPriceBentoCard(
-                                    index = row.secondIdx,
-                                    amountLabel = secondPrice,
-                                    isUnlocked = proState.isPurchasedPro,
-                                    cardShape = cardShape,
-                                    pillShape = pillShape,
-                                    onClick = {
-                                        (context as? Activity)?.let {
-                                            PlayProManager.launchForeverPurchase(it, secondTier.productId)
-                                        }
-                                    },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .fillMaxHeight(),
-                                )
-                            }
-                        }
-                        is PriceBentoRow.Wide -> {
-                            val tier = PlayProManager.FOREVER_TIERS[row.idx]
-                            val displayPrice = proState.foreverPrices[tier.productId]
-                                ?: remember(tier.inrAmount, configuration) {
-                                    PlayProManager.formatFallbackPrice(tier.inrAmount, context)
-                                }
-                            WidePriceBentoCard(
-                                index = row.idx,
-                                amountLabel = displayPrice,
-                                isUnlocked = proState.isPurchasedPro,
-                                cardShape = cardShape,
-                                pillShape = pillShape,
-                                onClick = {
-                                    (context as? Activity)?.let {
-                                        PlayProManager.launchForeverPurchase(it, tier.productId)
+                                    val secondPrice = if (tab == 0) {
+                                        val secondTier = PlayProManager.MONTHLY_TIERS[row.secondIdx]
+                                        proState.monthlyPrices[secondTier.basePlanId]
+                                            ?: remember(secondTier.inrAmount, configuration) {
+                                                PlayProManager.formatFallbackPrice(secondTier.inrAmount, context)
+                                            }
+                                    } else {
+                                        val secondTier = PlayProManager.FOREVER_TIERS[row.secondIdx]
+                                        proState.foreverPrices[secondTier.productId]
+                                            ?: remember(secondTier.inrAmount, configuration) {
+                                                PlayProManager.formatFallbackPrice(secondTier.inrAmount, context)
+                                            }
                                     }
-                                },
-                            )
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(IntrinsicSize.Max),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    ) {
+                                        CompactPriceBentoCard(
+                                            index = row.firstIdx,
+                                            amountLabel = firstPrice,
+                                            isUnlocked = proState.isPurchasedPro,
+                                            cardShape = cardShape,
+                                            pillShape = pillShape,
+                                            onClick = {
+                                                (context as? Activity)?.let { activity ->
+                                                    if (tab == 0) {
+                                                        PlayProManager.launchMonthlyPurchase(
+                                                            activity,
+                                                            PlayProManager.MONTHLY_TIERS[row.firstIdx].basePlanId,
+                                                        )
+                                                    } else {
+                                                        PlayProManager.launchForeverPurchase(
+                                                            activity,
+                                                            PlayProManager.FOREVER_TIERS[row.firstIdx].productId,
+                                                        )
+                                                    }
+                                                }
+                                            },
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .fillMaxHeight(),
+                                        )
+                                        CompactPriceBentoCard(
+                                            index = row.secondIdx,
+                                            amountLabel = secondPrice,
+                                            isUnlocked = proState.isPurchasedPro,
+                                            cardShape = cardShape,
+                                            pillShape = pillShape,
+                                            onClick = {
+                                                (context as? Activity)?.let { activity ->
+                                                    if (tab == 0) {
+                                                        PlayProManager.launchMonthlyPurchase(
+                                                            activity,
+                                                            PlayProManager.MONTHLY_TIERS[row.secondIdx].basePlanId,
+                                                        )
+                                                    } else {
+                                                        PlayProManager.launchForeverPurchase(
+                                                            activity,
+                                                            PlayProManager.FOREVER_TIERS[row.secondIdx].productId,
+                                                        )
+                                                    }
+                                                }
+                                            },
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .fillMaxHeight(),
+                                        )
+                                    }
+                                }
+                                is PriceBentoRow.Wide -> {
+                                    val displayPrice = if (tab == 0) {
+                                        val tier = PlayProManager.MONTHLY_TIERS[row.idx]
+                                        proState.monthlyPrices[tier.basePlanId]
+                                            ?: remember(tier.inrAmount, configuration) {
+                                                PlayProManager.formatFallbackPrice(tier.inrAmount, context)
+                                            }
+                                    } else {
+                                        val tier = PlayProManager.FOREVER_TIERS[row.idx]
+                                        proState.foreverPrices[tier.productId]
+                                            ?: remember(tier.inrAmount, configuration) {
+                                                PlayProManager.formatFallbackPrice(tier.inrAmount, context)
+                                            }
+                                    }
+                                    WidePriceBentoCard(
+                                        index = row.idx,
+                                        amountLabel = displayPrice,
+                                        isUnlocked = proState.isPurchasedPro,
+                                        cardShape = cardShape,
+                                        pillShape = pillShape,
+                                        onClick = {
+                                            (context as? Activity)?.let { activity ->
+                                                if (tab == 0) {
+                                                    PlayProManager.launchMonthlyPurchase(
+                                                        activity,
+                                                        PlayProManager.MONTHLY_TIERS[row.idx].basePlanId,
+                                                    )
+                                                } else {
+                                                    PlayProManager.launchForeverPurchase(
+                                                        activity,
+                                                        PlayProManager.FOREVER_TIERS[row.idx].productId,
+                                                    )
+                                                }
+                                            }
+                                        },
+                                    )
+                                }
+                            }
                         }
                     }
                 }

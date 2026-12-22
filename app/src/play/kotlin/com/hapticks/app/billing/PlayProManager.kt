@@ -111,18 +111,33 @@ object PlayProManager {
 
     private val inrPerCurrencyUnit: Map<String, Double> = mapOf(
         "INR" to 1.0,
+        // Americas
         "USD" to 85.0, "CAD" to 61.0, "MXN" to 4.2, "BRL" to 15.0, "ARS" to 0.085,
         "CLP" to 0.087, "COP" to 0.0195, "PEN" to 22.6, "UYU" to 2.0, "BOB" to 12.3,
+        "PYG" to 0.011, "CRC" to 0.167, "GTQ" to 11.0, "HNL" to 3.38, "NIO" to 2.31,
+        "DOP" to 1.41, "JMD" to 0.54, "TTD" to 12.5, "PAB" to 85.0,
+        "BMD" to 85.0, "KYD" to 102.0, "BSD" to 85.0, "BBD" to 42.5, "AWG" to 47.5, "ANG" to 47.5,
+        // Europe
         "EUR" to 92.0, "GBP" to 108.0, "CHF" to 97.0, "SEK" to 7.8, "NOK" to 7.7,
         "DKK" to 12.3, "ISK" to 0.61, "PLN" to 21.3, "CZK" to 3.6, "HUF" to 0.22,
-        "RON" to 18.5, "BGN" to 47.0, "RSD" to 0.78, "UAH" to 2.05, "RUB" to 0.88,
-        "TRY" to 2.45, "AED" to 23.1, "SAR" to 22.6, "QAR" to 23.3, "KWD" to 276.0,
-        "BHD" to 225.0, "OMR" to 221.0, "JOD" to 120.0, "ILS" to 23.5, "EGP" to 1.71,
-        "ZAR" to 4.7, "NGN" to 0.052, "KES" to 0.66, "JPY" to 0.56, "CNY" to 11.7,
-        "HKD" to 10.9, "TWD" to 2.62, "KRW" to 0.061, "SGD" to 63.0, "MYR" to 19.0,
-        "THB" to 2.45, "IDR" to 0.0053, "PHP" to 1.45, "VND" to 0.0033,
-        "PKR" to 0.30, "BDT" to 0.71, "LKR" to 0.29, "NPR" to 0.625,
-        "AUD" to 55.0, "NZD" to 50.0,
+        "RON" to 18.5, "BGN" to 47.0, "RSD" to 0.78, "BAM" to 47.0, "ALL" to 0.91,
+        "MKD" to 1.49, "MDL" to 4.65, "UAH" to 2.05, "BYN" to 26.0, "RUB" to 0.88,
+        "TRY" to 2.45, "GEL" to 30.8, "AMD" to 0.22, "AZN" to 50.0,
+        // Middle East & Africa
+        "AED" to 23.1, "SAR" to 22.6, "QAR" to 23.3, "KWD" to 276.0, "BHD" to 225.0,
+        "OMR" to 221.0, "JOD" to 120.0, "ILS" to 23.5, "EGP" to 1.71, "MAD" to 8.5,
+        "DZD" to 0.63, "TND" to 27.0, "IQD" to 0.065, "LBP" to 0.00095,
+        "ZAR" to 4.7, "NGN" to 0.052, "KES" to 0.66, "GHS" to 5.4, "ETB" to 0.68,
+        "TZS" to 0.032, "UGX" to 0.023, "RWF" to 0.062, "XOF" to 0.14, "XAF" to 0.14,
+        "MUR" to 1.83, "BWP" to 6.2, "NAD" to 4.7, "ZMW" to 3.1, "AOA" to 0.093,
+        // Asia & Oceania
+        "JPY" to 0.56, "CNY" to 11.7, "HKD" to 10.9, "MOP" to 10.6, "TWD" to 2.62, "KRW" to 0.061,
+        "SGD" to 63.0, "MYR" to 19.0, "THB" to 2.45, "IDR" to 0.0053, "PHP" to 1.45,
+        "VND" to 0.0033, "KHR" to 0.021, "LAK" to 0.0039, "MMK" to 0.040, "BND" to 63.0,
+        "PKR" to 0.30, "BDT" to 0.71, "LKR" to 0.29, "NPR" to 0.625, "BTN" to 1.0,
+        "MVR" to 5.5, "AFN" to 1.21, "KZT" to 0.17, "UZS" to 0.0066, "KGS" to 0.98,
+        "TJS" to 7.8, "MNT" to 0.025,
+        "AUD" to 55.0, "NZD" to 50.0, "FJD" to 37.5, "PGK" to 21.3,
     )
 
     private fun resolveSystemRegionLocale(context: Context?): java.util.Locale {
@@ -152,17 +167,28 @@ object PlayProManager {
     }
 
     private val countryMultipliers: Map<String, Double> = mapOf(
+        // Base reference
         "IN" to 1.0,
+        // Tier 1 — Ultra-high-cost markets (4.0x max)
         "CH" to 4.0, "LI" to 4.0, "LU" to 4.0, "NO" to 4.0, "DK" to 4.0, "IS" to 4.0,
-        "QA" to 4.0, "KW" to 4.0,
+        "QA" to 4.0, "KW" to 4.0, "MC" to 4.0, "FO" to 4.0, "BM" to 4.0, "KY" to 4.0,
+        // Tier 1B — USA (3.5x)
         "US" to 3.5,
+        // Tier 2 — Major developed markets (3.0x)
         "DE" to 3.0, "FR" to 3.0, "GB" to 3.0, "IE" to 3.0, "NL" to 3.0, "BE" to 3.0,
         "AT" to 3.0, "FI" to 3.0, "SE" to 3.0, "CA" to 3.0, "AU" to 3.0, "NZ" to 3.0,
-        "AE" to 3.0, "JP" to 3.0, "IL" to 3.0, "HK" to 3.0,
-        "SG" to 2.5, "KR" to 2.5, "ES" to 2.5, "IT" to 2.5, "SA" to 2.5, "BH" to 2.5,
-        "OM" to 2.5, "TW" to 2.5, "CZ" to 2.5,
-        "PT" to 2.0, "GR" to 2.0, "PL" to 2.0, "HU" to 2.0, "SK" to 2.0, "CL" to 2.0,
+        "AE" to 3.0, "JP" to 3.0, "IL" to 3.0, "HK" to 3.0, "MO" to 3.0,
+        "AD" to 3.0, "SM" to 3.0, "VA" to 3.0, "GI" to 3.0, "IM" to 3.0, "JE" to 3.0, "GG" to 3.0, "GL" to 3.0,
+        // Tier 2B — High-mid developed & Gulf peers (2.5x)
+        "SG" to 2.5, "KR" to 2.5, "ES" to 2.5, "IT" to 2.5, "SA" to 2.5, "BH" to 2.5, "OM" to 2.5,
+        "TW" to 2.5, "BN" to 2.5, "MT" to 2.5, "CY" to 2.5, "SI" to 2.5, "EE" to 2.5, "CZ" to 2.5,
+        "PR" to 2.5, "BS" to 2.5, "VI" to 2.5, "GU" to 2.5, "AW" to 2.5,
+        // Tier 3 — Upper-mid Europe, LatAm & Caribbean (2.0x)
+        "PT" to 2.0, "GR" to 2.0, "PL" to 2.0, "HU" to 2.0, "SK" to 2.0, "LV" to 2.0, "LT" to 2.0,
+        "HR" to 2.0, "CL" to 2.0, "UY" to 2.0, "PA" to 2.0, "CR" to 2.0, "BB" to 2.0, "CW" to 2.0, "TT" to 2.0,
+        // Tier 3B — Price-sensitive upper-mid emerging markets (1.5x)
         "RO" to 1.5, "BG" to 1.5, "MY" to 1.5, "TH" to 1.5, "MX" to 1.5, "BR" to 1.5, "CN" to 1.5,
+        // All Tier 4 / low-tier countries default to 1.0x
     )
 
     private fun resolveMultiplier(regionLocale: java.util.Locale): Double {
