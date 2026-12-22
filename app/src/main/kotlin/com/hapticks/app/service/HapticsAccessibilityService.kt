@@ -26,6 +26,7 @@ import com.hapticks.app.data.HapticsSettings
 import com.hapticks.app.haptics.CustomHapticSequence
 import com.hapticks.app.haptics.HapticEngine
 import com.hapticks.app.service.accessibility.EdgeBackOverlayController
+import com.hapticks.app.service.accessibility.StatusBarOverlayController
 import com.hapticks.app.service.accessibility.isAccessibilityEventFromOwnApplication
 import com.hapticks.app.service.accessibility.interacted.InteractableViewHaptics
 import com.hapticks.app.service.accessibility.scrolled.ScrollContentVibration
@@ -53,6 +54,7 @@ class HapticsAccessibilityService : AccessibilityService() {
     private var screenReceiver: BroadcastReceiver? = null
     private var powerSaveReceiver: BroadcastReceiver? = null
     private var edgeBackController: EdgeBackOverlayController? = null
+    private var statusBarOverlayController: StatusBarOverlayController? = null
     @Volatile private var lastImeTopPx: Int? = null
 
     // Debounce for navbar haptics — prevents multiple fires per gesture
@@ -84,6 +86,10 @@ class HapticsAccessibilityService : AccessibilityService() {
             engine = engine,
             playCustomSequence = { seq -> scope.launch { playCustomSequence(seq) } },
         )
+        statusBarOverlayController = StatusBarOverlayController(
+            service = this,
+            onExpandTriggered = { triggerStatusBarExpandHaptic() },
+        )
         applyEventMask(HapticsSettings.Default)
         settingsJob = app.preferences.settings
             .distinctUntilChanged()
@@ -98,7 +104,9 @@ class HapticsAccessibilityService : AccessibilityService() {
                 lastImeTopPx = if (snapshot.edgeBackEnabled) {
                     EdgeBackOverlayController.computeImeTopPx(windows, resources.displayMetrics.density)
                 } else null
-                edgeBackController?.update(snapshot, lastImeTopPx, isBatterySaverActive())
+                val batterySaver = isBatterySaverActive()
+                edgeBackController?.update(snapshot, lastImeTopPx, batterySaver)
+                statusBarOverlayController?.update(snapshot, batterySaver)
             }
             .launchIn(scope)
     }
@@ -222,12 +230,17 @@ class HapticsAccessibilityService : AccessibilityService() {
     }
 
     private fun updatePowerSaveReceiver(settings: HapticsSettings) {
-        if (settings.globalEnabled && settings.edgeBackEnabled && settings.batterySaverDetectionEnabled) {
+        val needsBatteryMonitor = settings.globalEnabled &&
+            settings.batterySaverDetectionEnabled &&
+            (settings.edgeBackEnabled || (settings.statusBarHapticEnabled && settings.statusBarExpandEnabled))
+        if (needsBatteryMonitor) {
             if (powerSaveReceiver == null) {
                 val receiver = object : BroadcastReceiver() {
                     override fun onReceive(context: Context?, intent: Intent?) {
                         if (intent?.action == PowerManager.ACTION_POWER_SAVE_MODE_CHANGED) {
-                            edgeBackController?.update(current, lastImeTopPx, isBatterySaverActive())
+                            val batterySaver = isBatterySaverActive()
+                            edgeBackController?.update(current, lastImeTopPx, batterySaver)
+                            statusBarOverlayController?.update(current, batterySaver)
                         }
                     }
                 }
@@ -411,6 +424,8 @@ class HapticsAccessibilityService : AccessibilityService() {
         powerSaveReceiver?.let { try { unregisterReceiver(it) } catch (_: Exception) {} }
         edgeBackController?.destroy()
         edgeBackController = null
+        statusBarOverlayController?.destroy()
+        statusBarOverlayController = null
         super.onDestroy()
     }
 
@@ -418,6 +433,7 @@ class HapticsAccessibilityService : AccessibilityService() {
         super.onConfigurationChanged(newConfig)
         statusBarExpanded = false
         edgeBackController?.onConfigurationChanged()
+        statusBarOverlayController?.onConfigurationChanged()
     }
 
     private fun triggerNavBarHaptic(s: HapticsSettings) {
@@ -530,6 +546,19 @@ class HapticsAccessibilityService : AccessibilityService() {
             if (activePkg in launchers && prev != null && prev !in launchers) {
                 triggerNavBarHaptic(s)
             }
+        }
+    }
+
+    private fun triggerStatusBarExpandHaptic() {
+        val s = current
+        if (!s.globalEnabled || !s.statusBarHapticEnabled || !s.statusBarExpandEnabled) return
+        if (s.batterySaverDetectionEnabled && isBatterySaverActive()) return
+        val now = System.currentTimeMillis()
+        if (now - lastStatusBarHapticMs < STATUS_BAR_DEBOUNCE_MS) return
+        statusBarExpanded = true
+        lastStatusBarHapticMs = now
+        playCustomOrPattern(s.statusBarExpandCustomSequence) {
+            engine.play(s.statusBarExpandPattern, s.statusBarExpandIntensity)
         }
     }
 
