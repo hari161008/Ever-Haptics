@@ -72,6 +72,8 @@ private fun downloadFile(
 fun ExploreAppsWebViewScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    url: String = EXPLORE_APPS_URL,
+    title: String = "Explore More Apps",
 ) {
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
     var canGoBack by remember { mutableStateOf(false) }
@@ -148,7 +150,7 @@ fun ExploreAppsWebViewScreen(
                         setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
                             downloadFile(ctx, url, userAgent, contentDisposition, mimeType)
                         }
-                        loadUrl(EXPLORE_APPS_URL)
+                        loadUrl(url)
                         webViewRef = this
                     }
                 },
@@ -248,8 +250,8 @@ fun ExploreAppsWebViewScreen(
                 onClick = {
                     val shareIntent = Intent(Intent.ACTION_SEND).apply {
                         type = "text/plain"
-                        putExtra(Intent.EXTRA_SUBJECT, "Explore More Apps")
-                        putExtra(Intent.EXTRA_TEXT, EXPLORE_APPS_URL)
+                        putExtra(Intent.EXTRA_SUBJECT, title)
+                        putExtra(Intent.EXTRA_TEXT, url)
                     }
                     context.startActivity(Intent.createChooser(shareIntent, "Share"))
                 },

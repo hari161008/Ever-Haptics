@@ -72,13 +72,19 @@ class MainActivity : ComponentActivity() {
             val isBatterySaverActive by viewModel.isBatterySaverActive.collectAsStateWithLifecycle()
             val isSettingsLoaded by viewModel.isSettingsLoaded.collectAsStateWithLifecycle()
             val showDonatePopupOnLaunch by viewModel.showDonatePopupOnLaunch.collectAsStateWithLifecycle()
+            val isProUnlocked by remember { AppFeatures.observeProUnlocked(this@MainActivity) }.collectAsStateWithLifecycle()
+            val effectiveDynamicColors = if (AppFeatures.isPlayStore && !isProUnlocked) true else settings.useDynamicColors
+            val effectiveAmoledBlack = settings.amoledBlack && isProUnlocked
+            val effectiveCustomFontPath = settings.customFontPath?.let { path ->
+                if (!isProUnlocked && (path.startsWith("/") || path.contains("custom_font.ttf"))) null else path
+            }
 
             HapticksTheme(
                 themeMode = settings.themeMode,
-                useDynamicColors = settings.useDynamicColors,
-                amoledBlack = settings.amoledBlack,
-                seedColor = if (settings.useDynamicColors) null else settings.seedColor,
-                customFontPath = settings.customFontPath,
+                useDynamicColors = effectiveDynamicColors,
+                amoledBlack = effectiveAmoledBlack,
+                seedColor = if (effectiveDynamicColors) null else settings.seedColor,
+                customFontPath = effectiveCustomFontPath,
                 displayScale = settings.displayScale,
                 fontSizeScale = settings.fontSizeScale,
                 fontHeightScale = settings.fontHeightScale,
@@ -108,6 +114,8 @@ class MainActivity : ComponentActivity() {
                     var pendingUpdateVersion by remember { mutableStateOf<String?>(null) }
                     var donateWebViewUrl by rememberSaveable { mutableStateOf(DonateUrls.DEFAULT_DONATE_URL) }
                     var donateWebViewTitle by rememberSaveable { mutableStateOf("Donate") }
+                    var exploreAppsUrl by rememberSaveable { mutableStateOf("https://hariprabhu.vercel.app/") }
+                    var exploreAppsTitle by rememberSaveable { mutableStateOf("Explore More Apps") }
 
                     // Hoisted scroll state — persists when navigating into and back from features
                     val homeScrollState = rememberScrollState()
@@ -228,7 +236,16 @@ class MainActivity : ComponentActivity() {
                                                 onDepthBlurChange = viewModel::setDepthBlurEnabled,
                                                 onOpenRateReview = { push(Route.RATE_REVIEW_WEBVIEW) },
                                                 onOpenReviews = { push(Route.REVIEWS_WEBVIEW) },
-                                                onOpenExploreApps = { push(Route.EXPLORE_APPS_WEBVIEW) },
+                                                onOpenExploreApps = {
+                                                    exploreAppsUrl = "https://hariprabhu.vercel.app/"
+                                                    exploreAppsTitle = "Explore More Apps"
+                                                    push(Route.EXPLORE_APPS_WEBVIEW)
+                                                },
+                                                onOpenInAppUrl = { url, title ->
+                                                    exploreAppsUrl = url
+                                                    exploreAppsTitle = title
+                                                    push(Route.EXPLORE_APPS_WEBVIEW)
+                                                },
                                                 onOpenDonateWebView = { url, title ->
                                                     donateWebViewUrl = url
                                                     donateWebViewTitle = title
@@ -236,6 +253,7 @@ class MainActivity : ComponentActivity() {
                                                 },
                                                 onOpenUpdates = { push(Route.UPDATES) },
                                                 onOpenFonts = { push(Route.FONTS) },
+                                                onOpenUnlockFeatures = { push(Route.UNLOCK_FEATURES) },
                                                 onOpenPrivacyPolicy = { push(Route.PRIVACY_POLICY_WEBVIEW) },
                                                 onRestoreAllSettings = viewModel::restoreAllSettings,
                                             )
@@ -463,6 +481,7 @@ class MainActivity : ComponentActivity() {
                                         onMusicHapticsSourceChange = viewModel::setMusicHapticsSource,
                                         onSensitivityCommit = viewModel::commitMusicHapticsSensitivity,
                                         onStrengthCommit = viewModel::commitMusicHapticsStrength,
+                                        onOpenUnlockFeatures = { push(Route.UNLOCK_FEATURES) },
                                         onBack = { pop() },
                                     )
                                 }
@@ -514,6 +533,8 @@ class MainActivity : ComponentActivity() {
                                 Route.EXPLORE_APPS_WEBVIEW -> {
                                     AppFeatures.ExploreAppsRouteScreen(
                                         onBack = { pop() },
+                                        url = exploreAppsUrl,
+                                        title = exploreAppsTitle,
                                     )
                                 }
 
@@ -554,6 +575,27 @@ class MainActivity : ComponentActivity() {
                                         onFontWeightOverrideChange = viewModel::setFontWeightOverride,
                                         onFontOrientationChange = viewModel::setFontOrientation,
                                         onFontRoundnessChange = viewModel::setFontRoundness,
+                                        onOpenUnlockFeatures = { push(Route.UNLOCK_FEATURES) },
+                                        onBack = { pop() },
+                                    )
+                                }
+
+                                Route.UNLOCK_FEATURES -> {
+                                    AppFeatures.UnlockFeaturesRouteScreen(
+                                        onOpenWhatItUnlocks = { push(Route.WHAT_IT_UNLOCKS) },
+                                        onBack = { pop() },
+                                    )
+                                }
+
+                                Route.WHAT_IT_UNLOCKS -> {
+                                    AppFeatures.WhatItUnlocksRouteScreen(
+                                        onOpenFeature = { key ->
+                                            when (key) {
+                                                "external_fonts" -> push(Route.FONTS)
+                                                "music_qs_tile" -> push(Route.MUSIC_HAPTICS)
+                                                else -> selectTab(BottomTab.SETTINGS)
+                                            }
+                                        },
                                         onBack = { pop() },
                                     )
                                 }
@@ -600,7 +642,9 @@ class MainActivity : ComponentActivity() {
         EXPLORE_APPS_WEBVIEW,
         DONATE_WEBVIEW,
         UPDATES,
-        FONTS
+        FONTS,
+        UNLOCK_FEATURES,
+        WHAT_IT_UNLOCKS
     }
 
     private fun openAccessibilitySettings() {

@@ -1,7 +1,13 @@
 package com.hapticks.app.feature
 
+import android.app.Application
+import android.content.Context
 import androidx.compose.runtime.Composable
+import com.hapticks.app.billing.PlayProManager
 import com.hapticks.app.ui.screens.ExploreAppsWebViewScreen
+import com.hapticks.app.ui.screens.UnlockFeaturesPlayScreen
+import com.hapticks.app.ui.screens.WhatItUnlocksPlayScreen
+import kotlinx.coroutines.flow.StateFlow
 
 object AppFeatures {
     val isPlayStore: Boolean = true
@@ -10,6 +16,19 @@ object AppFeatures {
     val isDonationAvailable: Boolean = false
     val isPhoneStatePermissionEnabled: Boolean = false
     val installedBuildName: String = "Play"
+
+    fun init(application: Application) {
+        runCatching { PlayProManager.init(application) }
+    }
+
+    fun observeProUnlocked(context: Context): StateFlow<Boolean> =
+        PlayProManager.observeProUnlocked(context)
+
+    fun observeProPurchased(context: Context): StateFlow<Boolean> =
+        PlayProManager.observePurchasedPro(context)
+
+    fun isProUnlocked(context: Context): Boolean =
+        PlayProManager.isProUnlocked(context)
 
     @Composable
     fun AutoUpdateLaunchEffect(
@@ -35,7 +54,33 @@ object AppFeatures {
     ) {}
 
     @Composable
-    fun ExploreAppsRouteScreen(onBack: () -> Unit) {
-        ExploreAppsWebViewScreen(onBack = onBack)
+    fun ExploreAppsRouteScreen(
+        onBack: () -> Unit,
+        url: String = "https://hariprabhu.vercel.app/",
+        title: String = "Explore More Apps",
+    ) {
+        ExploreAppsWebViewScreen(onBack = onBack, url = url, title = title)
+    }
+
+    @Composable
+    fun UnlockFeaturesRouteScreen(
+        onOpenWhatItUnlocks: () -> Unit,
+        onBack: () -> Unit,
+    ) {
+        UnlockFeaturesPlayScreen(
+            onOpenWhatItUnlocks = onOpenWhatItUnlocks,
+            onBack = onBack,
+        )
+    }
+
+    @Composable
+    fun WhatItUnlocksRouteScreen(
+        onOpenFeature: (String) -> Unit,
+        onBack: () -> Unit,
+    ) {
+        WhatItUnlocksPlayScreen(
+            onOpenFeature = onOpenFeature,
+            onBack = onBack,
+        )
     }
 }

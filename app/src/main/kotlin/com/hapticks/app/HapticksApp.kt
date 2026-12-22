@@ -2,6 +2,7 @@ package com.hapticks.app
 
 import android.app.Application
 import com.hapticks.app.data.HapticsPreferences
+import com.hapticks.app.feature.AppFeatures
 import com.hapticks.app.haptics.HapticEngine
 
 class HapticksApp : Application() {
@@ -16,5 +17,6 @@ class HapticksApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        AppFeatures.init(this)
     }
 }

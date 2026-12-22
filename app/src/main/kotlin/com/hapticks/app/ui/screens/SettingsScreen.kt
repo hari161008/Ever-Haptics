@@ -149,15 +149,18 @@ fun SettingsScreen(
     onOpenRateReview: () -> Unit = {},
     onOpenReviews: () -> Unit = {},
     onOpenExploreApps: () -> Unit = {},
+    onOpenInAppUrl: (url: String, title: String) -> Unit = { _, _ -> },
     onOpenDonateWebView: (url: String, title: String) -> Unit = { _, _ -> },
     onOpenUpdates: () -> Unit = {},
     onOpenFonts: () -> Unit = {},
+    onOpenUnlockFeatures: () -> Unit = {},
     onOpenPrivacyPolicy: () -> Unit = {},
     onRestoreAllSettings: (HapticsSettings) -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val appVersion = remember { AppVersion.get(context) }
+    val isProUnlocked by remember { AppFeatures.observeProUnlocked(context) }.collectAsState()
     val appInDarkTheme = when (settings.themeMode) {
         ThemeMode.LIGHT -> false; ThemeMode.DARK -> true; ThemeMode.SYSTEM -> isSystemInDarkTheme()
     }
@@ -313,11 +316,35 @@ fun SettingsScreen(
                 }
             }
 
+            // ── Unlock Pro Features (Play Store) ──
+            if (AppFeatures.isPlayStore) {
+                PetalSection(title = "Ever Haptics Pro", modifier = Modifier.entrance(0)) {
+                    row { position ->
+                        PetalGroupRow(
+                            icon = if (isProUnlocked) Icons.Rounded.Verified else Icons.Rounded.WorkspacePremium,
+                            title = if (isProUnlocked) "All Features Unlocked" else "Unlock Features",
+                            subtitle = if (isProUnlocked) "Manage your plan or view unlocked features" else "Unlock Dynamic Color, AMOLED Mode, External Fonts & Music Tile",
+                            position = position,
+                            badgeShape = PetalMaterialShapes.Cookie9Sided,
+                            onClick = onOpenUnlockFeatures,
+                        )
+                    }
+                }
+            }
+
             // ── Collab ──
             CollabCard(
                 onClick = { openUrl("https://my-petal-browser.vercel.app/") },
                 modifier = Modifier.entrance(1),
             )
+
+            // ── Ever Dialer (Play Store) ──
+            if (AppFeatures.isPlayStore) {
+                EverDialerCard(
+                    onClick = { onOpenInAppUrl("https://hariprabhu.com/Ever-Dialer/", "Ever Dialer") },
+                    modifier = Modifier.entrance(1),
+                )
+            }
 
             // ── Community ──
             PetalSection(title = "Community & More", modifier = Modifier.entrance(1)) {
@@ -390,18 +417,22 @@ fun SettingsScreen(
                         )
                     }
                 }
+                val effectiveDynamicColorsChecked = if (AppFeatures.isPlayStore && !isProUnlocked) true else settings.useDynamicColors
                 row { position ->
                     PetalGroupToggleRow(
-                        icon = Icons.Rounded.ColorLens,
+                        icon = if (isProUnlocked) Icons.Rounded.ColorLens else Icons.Rounded.Lock,
                         title = stringResource(R.string.settings_dynamic_color_title),
-                        checked = settings.useDynamicColors,
-                        onCheckedChange = onUseDynamicColorsChange,
+                        subtitle = if (!isProUnlocked) "Pro · Locked on · Tap to unlock" else null,
+                        checked = effectiveDynamicColorsChecked,
+                        onCheckedChange = { enabled ->
+                            if (isProUnlocked) onUseDynamicColorsChange(enabled) else onOpenUnlockFeatures()
+                        },
                         position = position,
                         badgeShape = PetalMaterialShapes.Flower,
                         variant = PetalBadgeVariant.TERTIARY,
                     )
                 }
-                if (!settings.useDynamicColors) {
+                if (!effectiveDynamicColorsChecked) {
                     row { position ->
                         PetalGroupControlRow(
                             icon = Icons.Rounded.Palette,
@@ -430,11 +461,17 @@ fun SettingsScreen(
                 }
                 row { position ->
                     PetalGroupToggleRow(
-                        icon = PetalIcons.Brightness,
+                        icon = if (isProUnlocked) PetalIcons.Brightness else Icons.Rounded.Lock,
                         title = stringResource(R.string.settings_amoled_title),
-                        subtitle = if (appInDarkTheme) stringResource(R.string.settings_amoled_subtitle) else stringResource(R.string.settings_amoled_subtitle_light),
-                        checked = settings.amoledBlack,
-                        onCheckedChange = onAmoledBlackChange,
+                        subtitle = when {
+                            !isProUnlocked -> "Pro · Tap to unlock"
+                            appInDarkTheme -> stringResource(R.string.settings_amoled_subtitle)
+                            else -> stringResource(R.string.settings_amoled_subtitle_light)
+                        },
+                        checked = settings.amoledBlack && isProUnlocked,
+                        onCheckedChange = { enabled ->
+                            if (isProUnlocked) onAmoledBlackChange(enabled) else onOpenUnlockFeatures()
+                        },
                         position = position,
                         badgeShape = PetalMaterialShapes.Cookie4Sided,
                         variant = PetalBadgeVariant.SECONDARY,
@@ -1329,6 +1366,54 @@ private fun CollabCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
             Icon(Icons.Rounded.Handshake, null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.size(8.dp))
             Text("Collab", style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+@Composable
+private fun EverDialerCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    PetalContainment(
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(52.dp)
+                    .clip(PetalMaterialShapes.Cookie9Sided.toShape())
+                    .background(MaterialTheme.colorScheme.secondary),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(PetalIcons.Phone, null, tint = MaterialTheme.colorScheme.onSecondary, modifier = Modifier.size(26.dp))
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    "Ever Dialer",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    "Flagship Dialer",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f),
+                )
+            }
+        }
+        PetalButton(
+            onClick = onClick,
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.secondary,
+                contentColor = MaterialTheme.colorScheme.onSecondary,
+            ),
+        ) {
+            Icon(Icons.Rounded.OpenInNew, null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.size(8.dp))
+            Text("Explore Ever Dialer", style = MaterialTheme.typography.labelLarge)
         }
     }
 }

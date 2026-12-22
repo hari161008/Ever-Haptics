@@ -42,6 +42,7 @@ import com.hapticks.app.ui.components.PetalButtonGroupItem
 import com.hapticks.app.ui.components.PetalChoiceButtonGroup
 import com.hapticks.app.data.HapticsSettings
 import com.hapticks.app.data.MusicHapticsSource
+import com.hapticks.app.feature.AppFeatures
 import com.hapticks.app.service.MusicHapticsService
 import com.hapticks.app.service.MusicHapticsTileService
 import com.hapticks.app.ui.components.PetalBadgeVariant
@@ -65,6 +66,7 @@ fun MusicHapticsScreen(
     onMusicHapticsSourceChange: (MusicHapticsSource) -> Unit,
     onSensitivityCommit: (Float) -> Unit,
     onStrengthCommit: (Float) -> Unit,
+    onOpenUnlockFeatures: () -> Unit = {},
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -319,7 +321,7 @@ fun MusicHapticsScreen(
             }
 
             item("quick_settings_tile") {
-                QuickSettingsTileCard()
+                QuickSettingsTileCard(onOpenUnlockFeatures = onOpenUnlockFeatures)
             }
 
             item("info") {
@@ -341,24 +343,27 @@ fun MusicHapticsScreen(
 }
 
 @Composable
-private fun QuickSettingsTileCard() {
+private fun QuickSettingsTileCard(onOpenUnlockFeatures: () -> Unit) {
     val ctx = LocalContext.current
+    val isProUnlocked by remember { AppFeatures.observeProUnlocked(ctx) }.collectAsState()
     val canAddTile = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
     PetalGroup {
         row { position ->
             PetalGroupRow(
-                icon = Icons.Rounded.GridView,
+                icon = if (isProUnlocked) Icons.Rounded.GridView else Icons.Rounded.Lock,
                 title = "Quick Settings Shortcut",
-                subtitle = if (canAddTile)
-                    "Add a tile to your notification panel to toggle Music Haptics quickly."
-                else
-                    "Open Quick Settings, tap Edit, then drag the Music Haptics tile into place.",
+                subtitle = when {
+                    !isProUnlocked -> "Pro · Tap to unlock the Music Haptics Quick Settings tile."
+                    canAddTile -> "Add a tile to your notification panel to toggle Music Haptics quickly."
+                    else -> "Open Quick Settings, tap Edit, then drag the Music Haptics tile into place."
+                },
                 position = position,
                 badgeShape = PetalMaterialShapes.Clover4Leaf,
                 variant = PetalBadgeVariant.SECONDARY,
+                onClick = if (!isProUnlocked) onOpenUnlockFeatures else null,
             )
         }
-        if (canAddTile) {
+        if (canAddTile && isProUnlocked) {
             row { position ->
                 PetalGroupRow(
                     icon = Icons.Rounded.Add,

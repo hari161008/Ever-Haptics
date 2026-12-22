@@ -19,9 +19,117 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Density
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.WindowCompat
 import com.hapticks.app.data.ThemeMode
 import kotlin.math.roundToInt
+
+private fun hslColor(hue: Float, saturation: Float, lightness: Float): Color {
+    val h = ((hue % 360f) + 360f) % 360f
+    val s = saturation.coerceIn(0f, 1f)
+    val l = lightness.coerceIn(0f, 1f)
+    return Color(ColorUtils.HSLToColor(floatArrayOf(h, s, l)))
+}
+
+private fun buildCustomColorScheme(primary: Color, dark: Boolean): ColorScheme {
+    val argb = primary.toArgb()
+    val hsl = FloatArray(3)
+    ColorUtils.colorToHSL(argb, hsl)
+    val hue = hsl[0]
+    val sat = hsl[1].coerceIn(0.25f, 0.95f)
+
+    val neutralHue = hue
+    val secHue = hue
+    val tertHue = (hue + 50f) % 360f
+
+    val secSat = (sat * 0.45f).coerceIn(0.18f, 0.50f)
+    val tertSat = (sat * 0.55f).coerceIn(0.20f, 0.60f)
+
+    val isBright = ColorUtils.calculateLuminance(argb) > 0.45
+    val onPrimaryColor = if (isBright) Color(0xFF1C1B1F) else Color.White
+
+    return if (dark) {
+        val neutralSat = (sat * 0.28f).coerceIn(0.12f, 0.28f)
+        val variantSat = (sat * 0.35f).coerceIn(0.16f, 0.35f)
+        val containerSat = (sat * 0.35f).coerceIn(0.18f, 0.42f)
+
+        darkColorScheme(
+            primary = primary,
+            onPrimary = onPrimaryColor,
+            primaryContainer = hslColor(hue, (sat * 0.80f).coerceIn(0.35f, 0.85f), 0.30f),
+            onPrimaryContainer = hslColor(hue, (sat * 0.80f).coerceIn(0.35f, 0.85f), 0.90f),
+            inversePrimary = hslColor(hue, sat, 0.80f),
+
+            secondary = hslColor(secHue, secSat, 0.80f),
+            onSecondary = hslColor(secHue, secSat, 0.20f),
+            secondaryContainer = hslColor(secHue, secSat, 0.28f),
+            onSecondaryContainer = hslColor(secHue, secSat, 0.90f),
+
+            tertiary = hslColor(tertHue, tertSat, 0.80f),
+            onTertiary = hslColor(tertHue, tertSat, 0.20f),
+            tertiaryContainer = hslColor(tertHue, tertSat, 0.28f),
+            onTertiaryContainer = hslColor(tertHue, tertSat, 0.90f),
+
+            background = hslColor(neutralHue, neutralSat, 0.06f),
+            onBackground = hslColor(neutralHue, (neutralSat * 0.4f).coerceIn(0.04f, 0.12f), 0.90f),
+            surface = hslColor(neutralHue, neutralSat, 0.06f),
+            onSurface = hslColor(neutralHue, (neutralSat * 0.4f).coerceIn(0.04f, 0.12f), 0.90f),
+            surfaceVariant = hslColor(neutralHue, variantSat, 0.22f),
+            onSurfaceVariant = hslColor(neutralHue, variantSat, 0.80f),
+
+            surfaceContainerLowest = hslColor(neutralHue, neutralSat, 0.04f),
+            surfaceContainerLow = hslColor(neutralHue, containerSat, 0.10f),
+            surfaceContainer = hslColor(neutralHue, containerSat, 0.14f),
+            surfaceContainerHigh = hslColor(neutralHue, containerSat, 0.18f),
+            surfaceContainerHighest = hslColor(neutralHue, containerSat, 0.22f),
+
+            outline = hslColor(neutralHue, variantSat, 0.58f),
+            outlineVariant = hslColor(neutralHue, variantSat, 0.28f),
+            inverseSurface = hslColor(neutralHue, (neutralSat * 0.4f).coerceIn(0.04f, 0.12f), 0.90f),
+            inverseOnSurface = hslColor(neutralHue, neutralSat, 0.15f),
+        )
+    } else {
+        val neutralSat = (sat * 0.30f).coerceIn(0.12f, 0.30f)
+        val variantSat = (sat * 0.38f).coerceIn(0.18f, 0.40f)
+        val containerSat = (sat * 0.38f).coerceIn(0.18f, 0.45f)
+
+        lightColorScheme(
+            primary = primary,
+            onPrimary = onPrimaryColor,
+            primaryContainer = hslColor(hue, (sat * 0.75f).coerceIn(0.30f, 0.85f), 0.90f),
+            onPrimaryContainer = hslColor(hue, sat, 0.10f),
+            inversePrimary = hslColor(hue, sat, 0.40f),
+
+            secondary = hslColor(secHue, secSat, 0.40f),
+            onSecondary = Color.White,
+            secondaryContainer = hslColor(secHue, secSat, 0.90f),
+            onSecondaryContainer = hslColor(secHue, secSat, 0.10f),
+
+            tertiary = hslColor(tertHue, tertSat, 0.40f),
+            onTertiary = Color.White,
+            tertiaryContainer = hslColor(tertHue, tertSat, 0.90f),
+            onTertiaryContainer = hslColor(tertHue, tertSat, 0.10f),
+
+            background = hslColor(neutralHue, neutralSat, 0.98f),
+            onBackground = hslColor(neutralHue, (neutralSat * 0.4f).coerceIn(0.04f, 0.12f), 0.10f),
+            surface = hslColor(neutralHue, neutralSat, 0.98f),
+            onSurface = hslColor(neutralHue, (neutralSat * 0.4f).coerceIn(0.04f, 0.12f), 0.10f),
+            surfaceVariant = hslColor(neutralHue, variantSat, 0.88f),
+            onSurfaceVariant = hslColor(neutralHue, variantSat, 0.30f),
+
+            surfaceContainerLowest = Color.White,
+            surfaceContainerLow = hslColor(neutralHue, containerSat, 0.95f),
+            surfaceContainer = hslColor(neutralHue, containerSat, 0.92f),
+            surfaceContainerHigh = hslColor(neutralHue, containerSat, 0.88f),
+            surfaceContainerHighest = hslColor(neutralHue, containerSat, 0.84f),
+
+            outline = hslColor(neutralHue, variantSat, 0.50f),
+            outlineVariant = hslColor(neutralHue, variantSat, 0.80f),
+            inverseSurface = hslColor(neutralHue, (neutralSat * 0.4f).coerceIn(0.04f, 0.12f), 0.20f),
+            inverseOnSurface = hslColor(neutralHue, (neutralSat * 0.4f).coerceIn(0.04f, 0.12f), 0.95f),
+        )
+    }
+}
 
 private val HapticksDarkColorScheme = darkColorScheme(
     primary = HapticksSage,
@@ -108,34 +216,10 @@ fun HapticksTheme(
                 if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
             }
             darkTheme -> {
-                if (seedColor != null) {
-                    val seed = Color(seedColor)
-                    HapticksDarkColorScheme.copy(
-                        primary = seed,
-                        primaryContainer = seed.copy(alpha = 0.35f),
-                        secondary = seed.copy(alpha = 0.8f),
-                        secondaryContainer = seed.copy(alpha = 0.25f),
-                        tertiary = seed.copy(red = seed.blue, blue = seed.red, alpha = 0.85f),
-                        tertiaryContainer = seed.copy(red = seed.blue, blue = seed.red, alpha = 0.25f),
-                    )
-                } else {
-                    HapticksDarkColorScheme
-                }
+                if (seedColor != null) buildCustomColorScheme(Color(seedColor), dark = true) else HapticksDarkColorScheme
             }
             else -> {
-                if (seedColor != null) {
-                    val seed = Color(seedColor)
-                    HapticksLightColorScheme.copy(
-                        primary = seed,
-                        primaryContainer = seed.copy(alpha = 0.2f),
-                        secondary = seed.copy(alpha = 0.75f),
-                        secondaryContainer = seed.copy(alpha = 0.15f),
-                        tertiary = seed.copy(red = seed.blue, blue = seed.red, alpha = 0.75f),
-                        tertiaryContainer = seed.copy(red = seed.blue, blue = seed.red, alpha = 0.15f),
-                    )
-                } else {
-                    HapticksLightColorScheme
-                }
+                if (seedColor != null) buildCustomColorScheme(Color(seedColor), dark = false) else HapticksLightColorScheme
             }
         }
     }

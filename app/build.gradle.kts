@@ -153,6 +153,8 @@ dependencies {
 
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.coroutines.android)
+    "playImplementation"(libs.play.billing.ktx)
+    "playImplementation"(libs.androidx.work.runtime.ktx)
 
 
     debugImplementation(libs.androidx.compose.ui.tooling)

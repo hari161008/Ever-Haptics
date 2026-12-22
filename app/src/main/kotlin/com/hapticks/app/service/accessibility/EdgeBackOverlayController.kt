@@ -9,7 +9,9 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
+import android.graphics.RadialGradient
 import android.graphics.Rect
+import android.graphics.Shader
 import android.hardware.display.DisplayManager
 import android.os.Handler
 import android.os.Looper
@@ -274,13 +276,20 @@ class EdgeBackOverlayController(
                 if (isDark) android.R.color.system_accent1_800 else android.R.color.system_accent1_0
             )
         } else {
-            val seed = settings.seedColor
-            primary = if (isDark) ColorUtils.blendARGB(seed, Color.WHITE, 0.35f) else seed
-            onPrimary = if (ColorUtils.calculateLuminance(primary) > 0.45) Color.parseColor("#1B1B1F") else Color.WHITE
+            val hsl = FloatArray(3)
+            ColorUtils.colorToHSL(settings.seedColor, hsl)
+            val hue = hsl[0]
+            val sat = hsl[1].coerceAtLeast(0.45f)
+            primary = ColorUtils.HSLToColor(floatArrayOf(hue, sat.coerceIn(0.55f, 0.88f), if (isDark) 0.78f else 0.40f))
+            onPrimary = if (isDark) {
+                ColorUtils.HSLToColor(floatArrayOf(hue, sat.coerceIn(0.50f, 0.85f), 0.16f))
+            } else {
+                Color.WHITE
+            }
         }
-        val surface = if (isDark) Color.parseColor("#242429") else Color.parseColor("#F5F5FA")
-        val onSurface = if (isDark) Color.parseColor("#ECECF0") else Color.parseColor("#1B1B1F")
-        val rim = if (isDark) ColorUtils.setAlphaComponent(Color.WHITE, 38) else ColorUtils.setAlphaComponent(Color.BLACK, 24)
+        val surface = if (isDark) Color.parseColor("#2B2B31") else Color.parseColor("#F7F7FC")
+        val onSurface = if (isDark) Color.parseColor("#EFEFF4") else Color.parseColor("#1B1B1F")
+        val rim = if (isDark) ColorUtils.setAlphaComponent(Color.WHITE, 46) else ColorUtils.setAlphaComponent(Color.BLACK, 22)
         return IndicatorPalette(
             primary = primary,
             onPrimary = onPrimary,
@@ -498,8 +507,8 @@ class EdgeBackOverlayController(
             }
             phase = Phase.DRAGGING
             if (justArmed) {
-                scaleVel += 4.6f
-                arrowKickVel += (if (isLeft) -1f else 1f) * 140f * density
+                scaleVel += 4.2f
+                arrowKickVel += (if (isLeft) 1f else -1f) * 130f * density
                 rippleProgress = 0f
                 rippleActive = true
             } else if (justDisarmed) {
@@ -610,22 +619,38 @@ class EdgeBackOverlayController(
             super.onDraw(canvas)
             if (alpha <= 0.01f) return
 
-            val baseRadius = 23f * density
+            val baseRadius = 22f * density
             val r = (baseRadius * scale).coerceAtLeast(1f)
             val cy = height / 2f
             val cx = if (isLeft) slidePx else width - slidePx
 
-            // Soft concentric shadow behind the circular icon
-            for (i in 3 downTo 1) {
-                val shadowAlpha = (14 * i * alpha).roundToInt().coerceIn(0, 255)
-                shadowPaint.color = Color.argb(shadowAlpha, 0, 0, 0)
-                canvas.drawCircle(cx, cy + i * 1.4f * density, r + (4 - i) * 1.6f * density, shadowPaint)
-            }
+            // Compact hardware-accelerated radial elevation shadow
+            val shadowRadius = r + 5.5f * density
+            val shadowCenterY = cy + 1.8f * density
+            val shadowPeak = (0.24f * alpha * 255f).roundToInt().coerceIn(0, 255)
+            val shadowMid = (0.10f * alpha * 255f).roundToInt().coerceIn(0, 255)
+            val shadowSoft = (0.02f * alpha * 255f).roundToInt().coerceIn(0, 255)
+            shadowPaint.shader = RadialGradient(
+                cx,
+                shadowCenterY,
+                shadowRadius,
+                intArrayOf(
+                    Color.argb(shadowPeak, 0, 0, 0),
+                    Color.argb(shadowPeak, 0, 0, 0),
+                    Color.argb(shadowMid, 0, 0, 0),
+                    Color.argb(shadowSoft, 0, 0, 0),
+                    Color.TRANSPARENT,
+                ),
+                floatArrayOf(0f, (r * 0.80f / shadowRadius).coerceIn(0.1f, 0.90f), (r * 0.98f / shadowRadius).coerceIn(0.2f, 0.95f), 0.95f, 1f),
+                Shader.TileMode.CLAMP,
+            )
+            canvas.drawCircle(cx, shadowCenterY, shadowRadius, shadowPaint)
+            shadowPaint.shader = null
 
             // Threshold snap ripple ring
             if (rippleActive && rippleProgress < 1f) {
-                val ringRadius = r * (1.0f + rippleProgress * 0.65f)
-                val ringAlpha = ((1f - rippleProgress) * 0.48f * alpha * 255f).roundToInt().coerceIn(0, 255)
+                val ringRadius = r * (1.02f + rippleProgress * 0.58f)
+                val ringAlpha = ((1f - rippleProgress) * 0.42f * alpha * 255f).roundToInt().coerceIn(0, 255)
                 ripplePaint.color = ColorUtils.setAlphaComponent(palette.primary, ringAlpha)
                 canvas.drawCircle(cx, cy, ringRadius, ripplePaint)
             }
@@ -637,30 +662,33 @@ class EdgeBackOverlayController(
 
             val rimCol = ColorUtils.blendARGB(
                 palette.rim,
-                ColorUtils.setAlphaComponent(palette.onPrimary, 70),
+                ColorUtils.setAlphaComponent(palette.onPrimary, 76),
                 armBlend,
             )
             rimPaint.color = ColorUtils.setAlphaComponent(rimCol, ((Color.alpha(rimCol) / 255f) * alpha * 255f).roundToInt().coerceIn(0, 255))
             canvas.drawCircle(cx, cy, r - rimPaint.strokeWidth * 0.5f, rimPaint)
 
-            // Crisp rounded Back Arrow (←) centered inside the circular container
+            // Crisp Material rounded Back Arrow pointing inward (→ on left edge, ← on right edge)
             val iconColor = ColorUtils.blendARGB(palette.onSurface, palette.onPrimary, armBlend)
             arrowPaint.color = ColorUtils.setAlphaComponent(iconColor, (alpha * 255f).roundToInt().coerceIn(0, 255))
-            val arrowScale = scale.coerceIn(0.45f, 1.3f)
-            arrowPaint.strokeWidth = 2.5f * density * arrowScale
+            val arrowScale = scale.coerceIn(0.55f, 1.25f)
+            arrowPaint.strokeWidth = 2.35f * density * arrowScale
 
+            val dir = if (isLeft) 1f else -1f
             val ax = cx + arrowKickPx
-            val halfSpan = 6.5f * density * arrowScale
-            val headSize = 5.2f * density * arrowScale
+            val halfSpan = 6.2f * density * arrowScale
+            val headSize = 4.8f * density * arrowScale
+            val tipX = ax + dir * halfSpan
+            val tailX = ax - dir * halfSpan
 
             arrowPath.reset()
-            // Horizontal shaft (pointing left = Back)
-            arrowPath.moveTo(ax + halfSpan, cy)
-            arrowPath.lineTo(ax - halfSpan, cy)
+            // Horizontal shaft
+            arrowPath.moveTo(tailX, cy)
+            arrowPath.lineTo(tipX, cy)
             // Arrow head
-            arrowPath.moveTo(ax - halfSpan + headSize, cy - headSize)
-            arrowPath.lineTo(ax - halfSpan, cy)
-            arrowPath.lineTo(ax - halfSpan + headSize, cy + headSize)
+            arrowPath.moveTo(tipX - dir * headSize, cy - headSize)
+            arrowPath.lineTo(tipX, cy)
+            arrowPath.lineTo(tipX - dir * headSize, cy + headSize)
             canvas.drawPath(arrowPath, arrowPaint)
         }
     }

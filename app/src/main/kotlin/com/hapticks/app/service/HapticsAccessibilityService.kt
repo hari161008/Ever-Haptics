@@ -1,10 +1,12 @@
 package com.hapticks.app.service
 
 import android.accessibilityservice.AccessibilityService
+import android.app.KeyguardManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.database.ContentObserver
 import android.media.AudioManager
 import android.net.Uri
@@ -18,6 +20,7 @@ import android.os.VibratorManager
 import android.provider.Settings
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityWindowInfo
 import com.hapticks.app.HapticksApp
 import com.hapticks.app.data.HapticsSettings
 import com.hapticks.app.haptics.CustomHapticSequence
@@ -54,11 +57,17 @@ class HapticsAccessibilityService : AccessibilityService() {
 
     // Debounce for navbar haptics — prevents multiple fires per gesture
     @Volatile private var lastNavBarHapticMs: Long = 0L
-    private val navBarDebounceMs = 500L
+    private val navBarDebounceMs = 220L
+    @Volatile private var lastActiveAppPackage: String? = null
+    @Volatile private var cachedLauncherPackages: Set<String>? = null
 
     // Debounce for keyboard haptics
     @Volatile private var lastKeyboardHapticMs: Long = 0L
     private val keyboardDebounceMs = 30L
+
+    // Debounce for brightness haptics
+    @Volatile private var lastBrightnessHapticMs: Long = 0L
+    private val brightnessDebounceMs = 45L
 
     // Status bar expand/collapse tracking
     @Volatile private var statusBarExpanded = false
@@ -135,6 +144,15 @@ class HapticsAccessibilityService : AccessibilityService() {
         }
     }
 
+    private fun playBrightnessHaptic(s: HapticsSettings) {
+        val now = System.currentTimeMillis()
+        if (now - lastBrightnessHapticMs < brightnessDebounceMs) return
+        lastBrightnessHapticMs = now
+        playCustomOrPattern(s.brightnessHapticCustomSequence) {
+            engine.play(s.brightnessHapticPattern, s.brightnessHapticIntensity, 0L)
+        }
+    }
+
     private fun updateBrightnessObserver(settings: HapticsSettings) {
         if (settings.globalEnabled && settings.brightnessHapticEnabled) {
             if (brightnessObserver == null) {
@@ -143,10 +161,17 @@ class HapticsAccessibilityService : AccessibilityService() {
                         val s = current
                         if (!s.globalEnabled || !s.brightnessHapticEnabled) return
                         if (s.batterySaverDetectionEnabled && isBatterySaverActive()) return
-                        playCustomOrPattern(s.brightnessHapticCustomSequence) { engine.play(s.brightnessHapticPattern, s.brightnessHapticIntensity, 0L) }
+                        playBrightnessHaptic(s)
                     }
                 }
-                contentResolver.registerContentObserver(Settings.System.getUriFor(Settings.System.SCREEN_BRIGHTNESS), false, observer)
+                val uris = listOfNotNull(
+                    Settings.System.getUriFor(Settings.System.SCREEN_BRIGHTNESS),
+                    Settings.System.getUriFor("screen_brightness_float"),
+                    Settings.System.getUriFor("screen_auto_brightness_adj"),
+                )
+                uris.forEach { uri ->
+                    runCatching { contentResolver.registerContentObserver(uri, false, observer) }
+                }
                 brightnessObserver = observer
             }
         } else {
@@ -230,22 +255,9 @@ class HapticsAccessibilityService : AccessibilityService() {
                 if (s.powerHapticEnabled && event.action == KeyEvent.ACTION_DOWN)
                     playCustomOrPattern(s.powerHapticCustomSequence) { engine.play(s.powerHapticPattern, s.powerHapticIntensity, 0L) }
             }
-            KeyEvent.KEYCODE_HOME -> {
+            KeyEvent.KEYCODE_HOME, KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_APP_SWITCH -> {
                 if (s.navBarHapticEnabled && event.action == KeyEvent.ACTION_DOWN) {
-                    val now = System.currentTimeMillis()
-                    if (now - lastNavBarHapticMs >= navBarDebounceMs) {
-                        lastNavBarHapticMs = now
-                        playCustomOrPattern(s.navBarHapticCustomSequence) { engine.play(s.navBarHapticPattern, s.navBarHapticIntensity, 0L) }
-                    }
-                }
-            }
-            KeyEvent.KEYCODE_BACK -> {
-                if (s.navBarHapticEnabled && event.action == KeyEvent.ACTION_DOWN) {
-                    val now = System.currentTimeMillis()
-                    if (now - lastNavBarHapticMs >= navBarDebounceMs) {
-                        lastNavBarHapticMs = now
-                        playCustomOrPattern(s.navBarHapticCustomSequence) { engine.play(s.navBarHapticPattern, s.navBarHapticIntensity, 0L) }
-                    }
+                    triggerNavBarHaptic(s)
                 }
             }
         }
@@ -274,6 +286,14 @@ class HapticsAccessibilityService : AccessibilityService() {
 
         when (type) {
             AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED -> {
+                if (pkg == "com.android.systemui") {
+                    if (s.statusBarHapticEnabled && (s.statusBarExpandEnabled || s.statusBarCollapseEnabled)) {
+                        checkStatusBarShadeState(s, ev)
+                    }
+                    if (s.brightnessHapticEnabled && isBrightnessSliderEvent(ev)) {
+                        playBrightnessHaptic(s)
+                    }
+                }
                 if (s.tapEnabled && !s.tapExcludedPackages.contains(pkg) && InteractableViewHaptics.hasToggleLikeContentChange(ev)) {
                     if (!s.tapHapticCustomSequence.isEmpty) scope.launch { playCustomSequence(s.tapHapticCustomSequence) }
                     else InteractableViewHaptics.handle(engine, s, ev)
@@ -281,6 +301,11 @@ class HapticsAccessibilityService : AccessibilityService() {
             }
 
             AccessibilityEvent.TYPE_VIEW_CLICKED -> {
+                // Navigation bar 3-button taps (SystemUI KeyButtonView / TYPE_NAVIGATION_BAR)
+                if (s.navBarHapticEnabled && isNavBarButtonClick(ev, pkg)) {
+                    triggerNavBarHaptic(s)
+                    return
+                }
                 // Keyboard haptics: detect clicks on IME / keyboard views
                 if (s.keyboardHapticEnabled) {
                     val now = System.currentTimeMillis()
@@ -313,18 +338,7 @@ class HapticsAccessibilityService : AccessibilityService() {
 
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
                 if (s.navBarHapticEnabled) {
-                    val now = System.currentTimeMillis()
-                    val className = ev.className?.toString()
-                    val isRealWindow = !className.isNullOrBlank() &&
-                            !className.contains("PopupWindow", ignoreCase = true) &&
-                            !className.contains("Toast", ignoreCase = true) &&
-                            !className.contains("DropDown", ignoreCase = true) &&
-                            !className.contains("AutoComplete", ignoreCase = true) &&
-                            ev.packageName != "android"
-                    if (isRealWindow && now - lastNavBarHapticMs >= navBarDebounceMs) {
-                        lastNavBarHapticMs = now
-                        playCustomOrPattern(s.navBarHapticCustomSequence) { engine.play(s.navBarHapticPattern, s.navBarHapticIntensity, 0L) }
-                    }
+                    handleNavBarWindowTransition(s, ev, pkg)
                 }
                 if (s.statusBarHapticEnabled && (s.statusBarExpandEnabled || s.statusBarCollapseEnabled)) {
                     checkStatusBarShadeState(s, ev)
@@ -339,6 +353,9 @@ class HapticsAccessibilityService : AccessibilityService() {
             }
 
             AccessibilityEvent.TYPE_WINDOWS_CHANGED -> {
+                if (s.navBarHapticEnabled) {
+                    handleNavBarWindowsChanged(s)
+                }
                 if (s.statusBarHapticEnabled && (s.statusBarExpandEnabled || s.statusBarCollapseEnabled)) {
                     checkStatusBarShadeState(s, ev)
                 }
@@ -403,7 +420,126 @@ class HapticsAccessibilityService : AccessibilityService() {
         edgeBackController?.onConfigurationChanged()
     }
 
+    private fun triggerNavBarHaptic(s: HapticsSettings) {
+        val now = System.currentTimeMillis()
+        if (now - lastNavBarHapticMs < navBarDebounceMs) return
+        lastNavBarHapticMs = now
+        playCustomOrPattern(s.navBarHapticCustomSequence) {
+            engine.play(s.navBarHapticPattern, s.navBarHapticIntensity, 0L)
+        }
+    }
+
+    private fun isNavBarButtonClick(ev: AccessibilityEvent, pkg: String?): Boolean {
+        val source = runCatching { ev.source }.getOrNull()
+        if (pkg != "com.android.systemui") {
+            runCatching { source?.recycle() }
+            return false
+        }
+        val window = runCatching { source?.window }.getOrNull()
+        val isBottomSystemBar = if (window != null && window.type == AccessibilityWindowInfo.TYPE_SYSTEM) {
+            val b = android.graphics.Rect()
+            window.getBoundsInScreen(b)
+            val screenHeight = resources.displayMetrics.heightPixels
+            b.top >= (screenHeight * 0.85f) && b.height() <= (screenHeight * 0.20f)
+        } else false
+        if (isBottomSystemBar) {
+            runCatching { source?.recycle() }
+            return true
+        }
+        val className = ev.className?.toString().orEmpty()
+        val viewId = runCatching { source?.viewIdResourceName }.getOrNull().orEmpty()
+        val contentDesc = ev.contentDescription?.toString().orEmpty()
+        val sourceDesc = runCatching { source?.contentDescription?.toString() }.getOrNull().orEmpty()
+        runCatching { source?.recycle() }
+
+        return className.contains("KeyButtonView", ignoreCase = true) ||
+            className.contains("NavigationBar", ignoreCase = true) ||
+            viewId.contains("back", ignoreCase = true) ||
+            viewId.contains("home", ignoreCase = true) ||
+            viewId.contains("recent", ignoreCase = true) ||
+            viewId.contains("overview", ignoreCase = true) ||
+            viewId.contains("ime_switcher", ignoreCase = true) ||
+            viewId.contains("accessibility_button", ignoreCase = true) ||
+            contentDesc.equals("Back", ignoreCase = true) ||
+            contentDesc.equals("Home", ignoreCase = true) ||
+            contentDesc.equals("Overview", ignoreCase = true) ||
+            contentDesc.equals("Recents", ignoreCase = true) ||
+            sourceDesc.equals("Back", ignoreCase = true) ||
+            sourceDesc.equals("Home", ignoreCase = true) ||
+            sourceDesc.equals("Overview", ignoreCase = true) ||
+            sourceDesc.equals("Recents", ignoreCase = true)
+    }
+
+    private fun getLauncherPackages(): Set<String> {
+        cachedLauncherPackages?.let { return it }
+        val resolved = runCatching {
+            val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+            packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
+                .mapNotNull { it.activityInfo?.packageName }
+                .toSet()
+        }.getOrDefault(emptySet())
+        cachedLauncherPackages = resolved
+        return resolved
+    }
+
+    private fun handleNavBarWindowTransition(s: HapticsSettings, ev: AccessibilityEvent, pkg: String?) {
+        val className = ev.className?.toString().orEmpty()
+        if (className.isBlank() ||
+            className.contains("PopupWindow", ignoreCase = true) ||
+            className.contains("Toast", ignoreCase = true) ||
+            className.contains("DropDown", ignoreCase = true) ||
+            className.contains("AutoComplete", ignoreCase = true) ||
+            pkg == "android"
+        ) return
+
+        // Recents / Overview screen in SystemUI or Launcher
+        if ((pkg == "com.android.systemui" || pkg in getLauncherPackages()) &&
+            (className.contains("Recents", ignoreCase = true) ||
+                className.contains("Overview", ignoreCase = true) ||
+                className.contains("TaskView", ignoreCase = true))
+        ) {
+            triggerNavBarHaptic(s)
+            return
+        }
+
+        if (pkg == null || pkg == "com.android.systemui" || isKeyboardPackage(pkg)) return
+
+        val launchers = getLauncherPackages()
+        val prev = lastActiveAppPackage
+        lastActiveAppPackage = pkg
+
+        // Transitioning back to Home/Launcher from an app (gesture home or 3-button home)
+        if (pkg in launchers && prev != null && prev !in launchers) {
+            triggerNavBarHaptic(s)
+            return
+        }
+
+        // Real window change (e.g. back navigation between activities or apps)
+        if (prev != null && prev != pkg) {
+            triggerNavBarHaptic(s)
+        }
+    }
+
+    private fun handleNavBarWindowsChanged(s: HapticsSettings) {
+        val activePkg = runCatching { rootInActiveWindow?.packageName?.toString() }.getOrNull() ?: return
+        if (activePkg == "android" || activePkg == "com.android.systemui" || isKeyboardPackage(activePkg)) return
+        val launchers = getLauncherPackages()
+        val prev = lastActiveAppPackage
+        if (activePkg != prev) {
+            lastActiveAppPackage = activePkg
+            if (activePkg in launchers && prev != null && prev !in launchers) {
+                triggerNavBarHaptic(s)
+            }
+        }
+    }
+
     private fun checkStatusBarShadeState(s: HapticsSettings, ev: AccessibilityEvent? = null) {
+        val keyguardManager = getSystemService(KeyguardManager::class.java)
+        if (keyguardManager?.isKeyguardLocked == true) {
+            statusBarExpanded = false
+            return
+        }
+
         val metrics = resources.displayMetrics
         val screenWidth = metrics.widthPixels
         val screenHeight = metrics.heightPixels
@@ -411,28 +547,43 @@ class HapticsAccessibilityService : AccessibilityService() {
         val statusBarHeight = if (resourceId > 0) resources.getDimensionPixelSize(resourceId) else 100
 
         val allWindows = windows
-        val isShadeExpanded = allWindows?.any { w ->
-            if (w.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_SYSTEM) {
-                val b = android.graphics.Rect()
-                w.getBoundsInScreen(b)
-                b.width() >= screenWidth * 0.5 && b.top <= (statusBarHeight + 60) && b.bottom >= (screenHeight * 0.30f)
-            } else false
+        val isShadeWindowPresent = allWindows?.any { w ->
+            val pkg = runCatching { w.root?.packageName?.toString() }.getOrNull()
+            val isSystemUiOrSys = w.type == AccessibilityWindowInfo.TYPE_SYSTEM || pkg == "com.android.systemui"
+            if (!isSystemUiOrSys) return@any false
+            val b = android.graphics.Rect()
+            w.getBoundsInScreen(b)
+            val title = w.title?.toString().orEmpty()
+            val hasShadeTitle = title.contains("notification", ignoreCase = true) ||
+                title.contains("shade", ignoreCase = true) ||
+                title.contains("quick settings", ignoreCase = true) ||
+                title.contains("control center", ignoreCase = true) ||
+                title.contains("status bar", ignoreCase = true)
+
+            val wideEnough = b.width() >= screenWidth * 0.65f
+            val notJustStatusBar = b.bottom > (statusBarHeight + 40)
+            val notJustNavBar = b.top < (screenHeight * 0.80f)
+            val tallShadeBounds = b.top <= (statusBarHeight + 80) && b.bottom >= (screenHeight * 0.18f)
+            val titledShadeBounds = hasShadeTitle && b.height() >= (screenHeight * 0.15f)
+            wideEnough && notJustStatusBar && notJustNavBar && (tallShadeBounds || titledShadeBounds)
         } ?: false
 
-        val className = ev?.className?.toString() ?: ""
+        val className = ev?.className?.toString().orEmpty()
         val isSystemUi = ev?.packageName == "com.android.systemui"
         val isSystemUiShadeEvent = isSystemUi && (
             className.contains("NotificationShade", ignoreCase = true) ||
-            className.contains("StatusBarWindow", ignoreCase = true) ||
-            className.contains("Panel", ignoreCase = true) ||
-            className.contains("QuickSettings", ignoreCase = true) ||
-            className.contains("TrackingView", ignoreCase = true)
-        )
+                className.contains("StatusBarWindow", ignoreCase = true) ||
+                className.contains("NotificationPanel", ignoreCase = true) ||
+                className.contains("ShadeWindow", ignoreCase = true) ||
+                className.contains("QuickSettings", ignoreCase = true) ||
+                className.contains("ControlCenter", ignoreCase = true) ||
+                className.contains("TrackingView", ignoreCase = true)
+            )
 
         val now = System.currentTimeMillis()
         if (now - lastStatusBarHapticMs < STATUS_BAR_DEBOUNCE_MS) return
 
-        if (!statusBarExpanded && (isShadeExpanded || isSystemUiShadeEvent)) {
+        if (!statusBarExpanded && (isShadeWindowPresent || isSystemUiShadeEvent)) {
             statusBarExpanded = true
             lastStatusBarHapticMs = now
             if (s.statusBarExpandEnabled) {
@@ -440,7 +591,7 @@ class HapticsAccessibilityService : AccessibilityService() {
                     engine.play(s.statusBarExpandPattern, s.statusBarExpandIntensity)
                 }
             }
-        } else if (statusBarExpanded && (!isShadeExpanded || (!isSystemUi && ev?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && !className.isNullOrBlank()))) {
+        } else if (statusBarExpanded && !isShadeWindowPresent) {
             statusBarExpanded = false
             lastStatusBarHapticMs = now
             if (s.statusBarCollapseEnabled) {
@@ -455,13 +606,40 @@ class HapticsAccessibilityService : AccessibilityService() {
         val info = serviceInfo ?: return
         var mask = InteractableViewHaptics.eventTypeMask(settings)
         if (settings.scrollEnabled) mask = mask or AccessibilityEvent.TYPE_VIEW_SCROLLED
-        if (settings.navBarHapticEnabled) mask = mask or AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+        if (settings.navBarHapticEnabled) {
+            mask = mask or AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED or
+                AccessibilityEvent.TYPE_WINDOWS_CHANGED or
+                AccessibilityEvent.TYPE_VIEW_CLICKED
+        }
         if (settings.edgeBackEnabled) mask = mask or AccessibilityEvent.TYPE_WINDOWS_CHANGED or AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
         if (settings.keyboardHapticEnabled) mask = mask or AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED or AccessibilityEvent.TYPE_VIEW_CLICKED
-        if (settings.statusBarHapticEnabled && (settings.statusBarExpandEnabled || settings.statusBarCollapseEnabled))
-            mask = mask or AccessibilityEvent.TYPE_WINDOWS_CHANGED or AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+        if (settings.statusBarHapticEnabled && (settings.statusBarExpandEnabled || settings.statusBarCollapseEnabled)) {
+            mask = mask or AccessibilityEvent.TYPE_WINDOWS_CHANGED or
+                AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED or
+                AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
+        }
+        if (settings.brightnessHapticEnabled) {
+            mask = mask or AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED or AccessibilityEvent.TYPE_VIEW_SCROLLED
+        }
         if (mask == 0) mask = AccessibilityEvent.TYPE_VIEW_CLICKED
         if (info.eventTypes == mask) return
         info.eventTypes = mask; serviceInfo = info
+    }
+
+    private fun isBrightnessSliderEvent(ev: AccessibilityEvent): Boolean {
+        val cls = ev.className?.toString().orEmpty()
+        if (cls.contains("SeekBar", ignoreCase = true) || cls.contains("Slider", ignoreCase = true)) {
+            return true
+        }
+        val source = runCatching { ev.source }.getOrNull() ?: return false
+        val srcCls = source.className?.toString().orEmpty()
+        val viewId = source.viewIdResourceName.orEmpty()
+        val desc = source.contentDescription?.toString().orEmpty()
+        @Suppress("DEPRECATION")
+        runCatching { source.recycle() }
+        return srcCls.contains("SeekBar", ignoreCase = true) ||
+            srcCls.contains("Slider", ignoreCase = true) ||
+            viewId.contains("brightness", ignoreCase = true) ||
+            desc.contains("brightness", ignoreCase = true)
     }
 }

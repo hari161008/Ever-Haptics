@@ -33,7 +33,9 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Refresh
+import com.hapticks.app.feature.AppFeatures
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -103,11 +105,13 @@ fun CustomFontScreen(
     onFontWeightOverrideChange: (Float) -> Unit,
     onFontOrientationChange: (Float) -> Unit,
     onFontRoundnessChange: (Float) -> Unit,
+    onOpenUnlockFeatures: () -> Unit = {},
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val isProUnlocked by remember { AppFeatures.observeProUnlocked(context) }.collectAsState()
 
     val savedFontValue = settings.customFontPath ?: AppFontConstants.FONT_ID_SYSTEM
     var selectedFontId by remember(savedFontValue) {
@@ -658,12 +662,15 @@ fun CustomFontScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         IconButton(
-                            onClick = { fontPickerLauncher.launch("font/ttf") },
+                            onClick = {
+                                if (isProUnlocked) fontPickerLauncher.launch("font/ttf")
+                                else onOpenUnlockFeatures()
+                            },
                             modifier = Modifier.size(38.dp),
                         ) {
                             Icon(
-                                Icons.Rounded.FolderOpen,
-                                contentDescription = "Pick .ttf file",
+                                if (isProUnlocked) Icons.Rounded.FolderOpen else Icons.Rounded.Lock,
+                                contentDescription = if (isProUnlocked) "Pick .ttf file" else "Pro feature",
                                 tint = MaterialTheme.colorScheme.primary,
                             )
                         }
@@ -674,7 +681,9 @@ fun CustomFontScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .clickable {
-                                    if (customFile != null) {
+                                    if (!isProUnlocked) {
+                                        onOpenUnlockFeatures()
+                                    } else if (customFile != null) {
                                         selectedFontId = customFile.absolutePath
                                         onCustomFontPathChange(customFile.absolutePath)
                                     } else {
@@ -689,7 +698,11 @@ fun CustomFontScreen(
                                 color = if (isCustomFileActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                             )
                             Text(
-                                text = if (customFile != null) "Tap to activate or replace" else "Load any TrueType font from device storage",
+                                text = when {
+                                    !isProUnlocked -> "Pro · Tap to unlock external .ttf fonts"
+                                    customFile != null -> "Tap to activate or replace"
+                                    else -> "Load any TrueType font from device storage"
+                                },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

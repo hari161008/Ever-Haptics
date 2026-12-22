@@ -1,5 +1,10 @@
 package com.hapticks.app.feature
 
+import android.app.Application
+import android.content.Context
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -57,6 +62,17 @@ object AppFeatures {
     val isDonationAvailable: Boolean = true
     val isPhoneStatePermissionEnabled: Boolean = true
     val installedBuildName: String = "GitHub"
+
+    private val unlockedFlow = MutableStateFlow(true)
+    private val purchasedFlow = MutableStateFlow(false)
+
+    fun init(application: Application) {}
+
+    fun observeProUnlocked(context: Context): StateFlow<Boolean> = unlockedFlow
+
+    fun observeProPurchased(context: Context): StateFlow<Boolean> = purchasedFlow
+
+    fun isProUnlocked(context: Context): Boolean = true
 
     @Composable
     fun AutoUpdateLaunchEffect(
@@ -256,7 +272,23 @@ object AppFeatures {
     }
 
     @Composable
-    fun ExploreAppsRouteScreen(onBack: () -> Unit) {
-        ExploreAppsWebViewScreen(onBack = onBack)
+    fun ExploreAppsRouteScreen(
+        onBack: () -> Unit,
+        url: String = "https://hariprabhu.vercel.app/",
+        title: String = "Explore More Apps",
+    ) {
+        ExploreAppsWebViewScreen(onBack = onBack, url = url, title = title)
     }
+
+    @Composable
+    fun UnlockFeaturesRouteScreen(
+        onOpenWhatItUnlocks: () -> Unit,
+        onBack: () -> Unit,
+    ) {}
+
+    @Composable
+    fun WhatItUnlocksRouteScreen(
+        onOpenFeature: (String) -> Unit,
+        onBack: () -> Unit,
+    ) {}
 }

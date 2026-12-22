@@ -62,7 +62,14 @@ fun StatusBarHapticsScreen(
                         title = "Haptic when status bar is expanded",
                         subtitle = "Vibrate when you pull down the status bar",
                         checked = settings.statusBarExpandEnabled,
-                        onCheckedChange = onExpandEnabledChange,
+                        onCheckedChange = { enabled ->
+                            onExpandEnabledChange(enabled)
+                            if (enabled && !settings.statusBarHapticEnabled) {
+                                onStatusBarHapticEnabledChange(true)
+                            } else if (!enabled && !settings.statusBarCollapseEnabled && settings.statusBarHapticEnabled) {
+                                onStatusBarHapticEnabledChange(false)
+                            }
+                        },
                         position = position,
                         badgeShape = PetalMaterialShapes.Cookie9Sided,
                         variant = PetalBadgeVariant.PRIMARY,
@@ -90,7 +97,14 @@ fun StatusBarHapticsScreen(
                         title = "Haptic when status bar is closed",
                         subtitle = "Vibrate when you dismiss the status bar",
                         checked = settings.statusBarCollapseEnabled,
-                        onCheckedChange = onCollapseEnabledChange,
+                        onCheckedChange = { enabled ->
+                            onCollapseEnabledChange(enabled)
+                            if (enabled && !settings.statusBarHapticEnabled) {
+                                onStatusBarHapticEnabledChange(true)
+                            } else if (!enabled && !settings.statusBarExpandEnabled && settings.statusBarHapticEnabled) {
+                                onStatusBarHapticEnabledChange(false)
+                            }
+                        },
                         position = position,
                         badgeShape = PetalMaterialShapes.Cookie12Sided,
                         variant = PetalBadgeVariant.SECONDARY,

@@ -30,6 +30,10 @@ class MusicHapticsTileService : TileService() {
     override fun onStopListening() {}
 
     override fun onClick() {
+        if (!com.hapticks.app.feature.AppFeatures.isProUnlocked(applicationContext)) {
+            openApp()
+            return
+        }
         // Without the microphone permission the service cannot start, so send the user to the app.
         if (!MusicHapticsService.hasRecordAudioPermission(applicationContext)) {
             openApp()
