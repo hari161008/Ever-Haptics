@@ -187,12 +187,12 @@ class NotificationHapticService : NotificationListenerService() {
     }
 
     private suspend fun playCustomSequence(seq: CustomHapticSequence, attrs: VibrationAttributes) {
-        val sorted = seq.beats.sortedBy { it.offsetMs }
+        val segments = seq.toMergedSegments(beatDurationMs = 80L)
         val startMs = System.currentTimeMillis()
-        for (beat in sorted) {
-            val wait = beat.offsetMs - (System.currentTimeMillis() - startMs)
+        for (seg in segments) {
+            val wait = seg.startMs - (System.currentTimeMillis() - startMs)
             if (wait > 0) delay(wait)
-            withContext(Dispatchers.Main) { vibrator.vibrate(VibrationEffect.createOneShot(80L, beat.amplitude.coerceIn(1, 255)), attrs) }
+            withContext(Dispatchers.Main) { vibrator.vibrate(VibrationEffect.createOneShot(seg.durationMs, seg.amplitude), attrs) }
         }
     }
 

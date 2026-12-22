@@ -391,13 +391,13 @@ class FeelEveryTapViewModel(
     }
 
     private suspend fun playCustomSequenceOnEngine(seq: CustomHapticSequence) {
-        val sorted = seq.beats.sortedBy { it.offsetMs }
+        val segments = seq.toMergedSegments()
         val startMs = System.currentTimeMillis()
-        for (beat in sorted) {
+        for (seg in segments) {
             val now = System.currentTimeMillis() - startMs
-            val waitMs = beat.offsetMs - now
+            val waitMs = seg.startMs - now
             if (waitMs > 0) delay(waitMs)
-            engine.playOneShot(60L, beat.amplitude)
+            engine.playOneShot(seg.durationMs, seg.amplitude)
         }
     }
 
