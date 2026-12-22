@@ -1,7 +1,10 @@
 package com.hapticks.app.feature
 
+import android.app.Activity
 import android.app.Application
 import android.content.Context
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.IntentSenderRequest
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -50,7 +53,11 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.hapticks.app.ui.components.PetalShapedIcon
 import com.hapticks.app.ui.screens.ExploreAppsWebViewScreen
+import com.hapticks.app.ui.screens.GITHUB_API_RELEASES
+import com.hapticks.app.ui.screens.UpdateReleaseInfo
 import com.hapticks.app.ui.screens.UpdatesScreen
+import com.hapticks.app.ui.screens.fetchLatestRelease
+import com.hapticks.app.ui.screens.isNewerVersion
 import com.hapticks.app.ui.theme.PetalMaterialShapes
 import com.hapticks.app.util.AppVersion
 import com.hapticks.app.util.UpdateChecker
@@ -73,6 +80,22 @@ object AppFeatures {
     fun observeProPurchased(context: Context): StateFlow<Boolean> = purchasedFlow
 
     fun isProUnlocked(context: Context): Boolean = true
+
+    suspend fun checkForLatestUpdate(
+        context: Context,
+        currentVersion: String,
+    ): Pair<UpdateReleaseInfo, Boolean>? {
+        val release = fetchLatestRelease(GITHUB_API_RELEASES) ?: return null
+        return release to isNewerVersion(release.tagName, currentVersion)
+    }
+
+    fun startPlayInAppUpdate(
+        activity: Activity,
+        launcher: ActivityResultLauncher<IntentSenderRequest>,
+        onFallbackOpenStore: () -> Unit,
+    ) {}
+
+    fun openPlayStoreListing(context: Context) {}
 
     @Composable
     fun AutoUpdateLaunchEffect(

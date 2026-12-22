@@ -1,5 +1,6 @@
 package com.hapticks.app.ui.screens
 
+import android.app.Activity
 import android.app.DownloadManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
@@ -11,6 +12,8 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -54,6 +57,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.CloudDownload
@@ -123,6 +127,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
+import com.hapticks.app.feature.AppFeatures
 import com.hapticks.app.ui.components.PetalGroupPosition
 import com.hapticks.app.ui.components.PetalGroupRow
 import com.hapticks.app.ui.components.PetalGroupToggleRow
@@ -142,9 +147,12 @@ import java.net.URL
 
 // ─── Constants ─────────────────────────────────────────────────────────────
 
-private const val GITHUB_API_RELEASES = "https://api.github.com/repos/hari161008/Ever-Haptics/releases/latest"
+internal const val GITHUB_API_RELEASES = "https://api.github.com/repos/hari161008/Ever-Haptics/releases/latest"
 private const val GITHUB_API_RELEASES_LIST = "https://api.github.com/repos/hari161008/Ever-Haptics/releases"
 private const val APK_FILE_NAME = "EverHaptics_update.apk"
+
+private fun formatVersionLabel(tag: String): String =
+    if (tag.firstOrNull()?.isDigit() == true) "v$tag" else tag
 
 // ─── Data & State Models ───────────────────────────────────────────────────
 
@@ -194,7 +202,7 @@ private fun parseReleaseJson(json: JSONObject): UpdateReleaseInfo {
     )
 }
 
-private suspend fun fetchLatestRelease(apiUrl: String): UpdateReleaseInfo? = withContext(Dispatchers.IO) {
+internal suspend fun fetchLatestRelease(apiUrl: String): UpdateReleaseInfo? = withContext(Dispatchers.IO) {
     try {
         val connection = URL(apiUrl).openConnection() as HttpURLConnection
         connection.apply {
@@ -231,7 +239,7 @@ private suspend fun fetchReleaseForVersion(apiListUrl: String, version: String):
     } catch (_: Exception) { null }
 }
 
-private fun isNewerVersion(latest: String, current: String): Boolean {
+internal fun isNewerVersion(latest: String, current: String): Boolean {
     fun parts(v: String) = v.split(".").mapNotNull { it.toIntOrNull() }
     val l = parts(latest); val c = parts(current)
     val len = maxOf(l.size, c.size)
@@ -334,7 +342,11 @@ fun UpdatesScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val activity = context as? Activity
     val scope = rememberCoroutineScope()
+    val playUpdateLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartIntentSenderForResult(),
+    ) { }
 
     var checkState by remember { mutableStateOf<CheckState>(CheckState.Idle) }
     var downloadState by remember { mutableStateOf<DownloadState>(DownloadState.Idle) }
@@ -349,11 +361,11 @@ fun UpdatesScreen(
         triggerHaptic()
         scope.launch {
             checkState = CheckState.Checking
-            val release = fetchLatestRelease(GITHUB_API_RELEASES)
-            checkState = when {
-                release == null -> CheckState.Failed
-                isNewerVersion(release.tagName, currentVersion) -> CheckState.Done(release, true)
-                else -> CheckState.Done(release, false)
+            val result = AppFeatures.checkForLatestUpdate(context, currentVersion)
+            checkState = if (result == null) {
+                CheckState.Failed
+            } else {
+                CheckState.Done(result.first, result.second)
             }
         }
     }
@@ -363,11 +375,13 @@ fun UpdatesScreen(
     }
 
     LaunchedEffect(Unit) {
-        installedNotes = fetchReleaseForVersion(GITHUB_API_RELEASES_LIST, currentVersion)?.releaseNotes
+        if (!AppFeatures.isPlayStore) {
+            installedNotes = fetchReleaseForVersion(GITHUB_API_RELEASES_LIST, currentVersion)?.releaseNotes
+        }
     }
 
-    // ── Download confirmation & progress flow ──
-    when (val ds = downloadState) {
+    // ── Download confirmation & progress flow (GitHub build only) ──
+    if (!AppFeatures.isPlayStore) when (val ds = downloadState) {
         is DownloadState.Confirm -> {
             PermissionToDownloadDialog(
                 currentVersion = currentVersion,
@@ -518,42 +532,54 @@ fun UpdatesScreen(
                         onCheckAgain = { runCheck() },
                         onUpdateClick = { latest ->
                             triggerHaptic()
-                            val apkFile = getApkDestinationFile()
-                            val readyToInstall = apkFile.exists() && apkFile.length() > 0L
-                            downloadState = DownloadState.Confirm(latest, readyToInstall)
+                            if (AppFeatures.isPlayStore) {
+                                if (activity != null) {
+                                    AppFeatures.startPlayInAppUpdate(activity, playUpdateLauncher) {
+                                        AppFeatures.openPlayStoreListing(context)
+                                    }
+                                } else {
+                                    AppFeatures.openPlayStoreListing(context)
+                                }
+                            } else {
+                                val apkFile = getApkDestinationFile()
+                                val readyToInstall = apkFile.exists() && apkFile.length() > 0L
+                                downloadState = DownloadState.Confirm(latest, readyToInstall)
+                            }
                         },
                     )
                 }
             }
 
-            // ── What's New ──
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "What's New",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.padding(start = 4.dp),
-                )
-                ExpressiveReleaseNotesCard(
-                    checkState = checkState,
-                    installedNotes = installedNotes,
-                    currentVersion = currentVersion,
-                    onCompareClick = { showCompareSheet = true },
-                )
-            }
-
-            // ── Compare Release Notes ──
-            PetalSection(title = "Version Details") {
-                row { position ->
-                    PetalGroupRow(
-                        icon = Icons.Outlined.Difference,
-                        title = "Compare Release Notes",
-                        subtitle = "Compare installed v$currentVersion with the latest release",
-                        position = position,
-                        badgeShape = PetalMaterialShapes.Clover4Leaf,
-                        onClick = { showCompareSheet = true },
+            if (!AppFeatures.isPlayStore) {
+                // ── What's New ──
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "What's New",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.padding(start = 4.dp),
                     )
+                    ExpressiveReleaseNotesCard(
+                        checkState = checkState,
+                        installedNotes = installedNotes,
+                        currentVersion = currentVersion,
+                        onCompareClick = { showCompareSheet = true },
+                    )
+                }
+
+                // ── Compare Release Notes ──
+                PetalSection(title = "Version Details") {
+                    row { position ->
+                        PetalGroupRow(
+                            icon = Icons.Outlined.Difference,
+                            title = "Compare Release Notes",
+                            subtitle = "Compare installed v$currentVersion with the latest release",
+                            position = position,
+                            badgeShape = PetalMaterialShapes.Clover4Leaf,
+                            onClick = { showCompareSheet = true },
+                        )
+                    }
                 }
             }
 
@@ -650,8 +676,13 @@ private fun ExpressiveUpdateHeroCard(checkState: CheckState, currentVersion: Str
                             pulsing = true,
                         )
                         is CheckState.Done -> if (state.isNewer && state.latest != null) {
+                            val badgeText = if (state.latest.tagName.firstOrNull()?.isDigit() == true) {
+                                "New v${state.latest.tagName}"
+                            } else {
+                                "New ${state.latest.tagName}"
+                            }
                             ExpressiveStatusChip(
-                                text = "New v${state.latest.tagName}",
+                                text = badgeText,
                                 containerColor = MaterialTheme.colorScheme.primary,
                                 contentColor = MaterialTheme.colorScheme.onPrimary,
                             )
@@ -693,13 +724,13 @@ private fun ExpressiveUpdateHeroCard(checkState: CheckState, currentVersion: Str
                     label = "heroTitle",
                 ) { state ->
                     val (title, subtitle) = when (state) {
-                        is CheckState.Checking -> "Checking for updates…" to "Connecting to release repository"
+                        is CheckState.Checking -> "Checking for updates…" to (if (AppFeatures.isPlayStore) "Connecting to Google Play" else "Connecting to release repository")
                         is CheckState.Done -> if (state.isNewer && state.latest != null) {
-                            "Update Available!" to "Version v${state.latest.tagName} is ready to download"
+                            "Update Available!" to (if (AppFeatures.isPlayStore) "Version ${formatVersionLabel(state.latest.tagName)} is available on Google Play" else "Version v${state.latest.tagName} is ready to download")
                         } else {
                             "You're Up to Date" to "Ever Haptics v$currentVersion is the latest version"
                         }
-                        is CheckState.Failed -> "Update Check Failed" to "Could not connect to release server"
+                        is CheckState.Failed -> "Update Check Failed" to (if (AppFeatures.isPlayStore) "Could not connect to Google Play" else "Could not connect to release server")
                         else -> "Ever Haptics Updates" to "Current installed build v$currentVersion"
                     }
 
@@ -833,7 +864,7 @@ private fun ExpressiveStatusChip(
 @Composable
 private fun VersionStatsRow(checkState: CheckState, currentVersion: String) {
     val latestVersionText = when (checkState) {
-        is CheckState.Done -> checkState.latest?.tagName?.let { "v$it" } ?: "v$currentVersion"
+        is CheckState.Done -> checkState.latest?.tagName?.let(::formatVersionLabel) ?: "v$currentVersion"
         is CheckState.Checking -> "Checking…"
         is CheckState.Failed -> "Unavailable"
         else -> "v$currentVersion"
@@ -954,10 +985,14 @@ private fun ExpressiveActionArea(
                         contentColor = MaterialTheme.colorScheme.onPrimary,
                     ),
                 ) {
-                    Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Icon(
+                        imageVector = if (AppFeatures.isPlayStore) Icons.AutoMirrored.Rounded.OpenInNew else Icons.Rounded.Download,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        "Download & Install v${state.latest.tagName}",
+                        text = if (AppFeatures.isPlayStore) "Open Playstore" else "Download & Install v${state.latest.tagName}",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                     )

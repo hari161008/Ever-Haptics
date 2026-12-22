@@ -316,22 +316,6 @@ fun SettingsScreen(
                 }
             }
 
-            // ── Unlock Pro Features (Play Store) ──
-            if (AppFeatures.isPlayStore) {
-                PetalSection(title = "Ever Haptics Pro", modifier = Modifier.entrance(0)) {
-                    row { position ->
-                        PetalGroupRow(
-                            icon = if (isProUnlocked) Icons.Rounded.Verified else Icons.Rounded.WorkspacePremium,
-                            title = if (isProUnlocked) "All Features Unlocked" else "Unlock Features",
-                            subtitle = if (isProUnlocked) "Manage your plan or view unlocked features" else "Unlock Dynamic Color, AMOLED Mode, External Fonts & Music Tile",
-                            position = position,
-                            badgeShape = PetalMaterialShapes.Cookie9Sided,
-                            onClick = onOpenUnlockFeatures,
-                        )
-                    }
-                }
-            }
-
             // ── Collab ──
             CollabCard(
                 onClick = { openUrl("https://my-petal-browser.vercel.app/") },
@@ -566,6 +550,22 @@ fun SettingsScreen(
                         badgeShape = PetalMaterialShapes.Sunny,
                         variant = PetalBadgeVariant.ERROR,
                     )
+                }
+            }
+
+            // ── Unlock Pro Features (Play Store) ──
+            if (AppFeatures.isPlayStore) {
+                PetalSection(title = "Ever Haptics Pro", modifier = Modifier.entrance(5)) {
+                    row { position ->
+                        PetalGroupRow(
+                            icon = if (isProUnlocked) Icons.Rounded.Verified else Icons.Rounded.WorkspacePremium,
+                            title = if (isProUnlocked) "All Features Unlocked" else "Unlock Features",
+                            subtitle = if (isProUnlocked) "Manage your plan or view unlocked features" else "Unlock Dynamic Color, AMOLED Mode, External Fonts & Music Tile",
+                            position = position,
+                            badgeShape = PetalMaterialShapes.Cookie9Sided,
+                            onClick = onOpenUnlockFeatures,
+                        )
+                    }
                 }
             }
 

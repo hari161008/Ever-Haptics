@@ -156,6 +156,8 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     "playImplementation"(libs.play.billing.ktx)
     "playImplementation"(libs.androidx.work.runtime.ktx)
+    "playImplementation"(libs.play.app.update)
+    "playImplementation"(libs.play.app.update.ktx)
 
 
     debugImplementation(libs.androidx.compose.ui.tooling)
