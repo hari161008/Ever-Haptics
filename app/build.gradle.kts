@@ -43,7 +43,7 @@ android {
         create("play") {
             dimension = "distribution"
             applicationId = "com.everlasting.projects.ever.haptics.by.svhp"
-            versionCode = 12
+            versionCode = 13
         }
     }
 
