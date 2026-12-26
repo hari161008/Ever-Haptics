@@ -38,6 +38,10 @@
     <string name="enable_service_title">Turn on accessibility service</string>
     <string name="enable_service_body">Ever Haptics needs the accessibility service to fire haptic feedback when you tap or flip switches in any app. Your content is never read or stored.</string>
     <string name="enable_service_cta">Open Accessibility settings</string>
+    <string name="accessibility_disclosure_title">Accessibility Service Disclosure</string>
+    <string name="accessibility_disclosure_body">Ever Haptics uses the Android AccessibilityService API solely to detect system-wide UI interactions (such as button taps, toggle switches, scrolling, and text input changes) so it can trigger haptic feedback.\n\nNo personal data, screen content, or typed text is ever read, collected, stored, or shared. You can turn this off at any time in Settings > Accessibility.</string>
+    <string name="accessibility_disclosure_accept">Agree &amp; Continue</string>
+    <string name="accessibility_disclosure_decline">Decline</string>
     <string name="back">Back</string>
 
     <string name="home_feel_every_tap_title">Feel Every Tap</string>

@@ -12,12 +12,15 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccessibilityNew
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hapticks.app.feature.AppFeatures
 import com.hapticks.app.haptics.CustomHapticSequence
@@ -25,6 +28,7 @@ import com.hapticks.app.ui.components.BottomTab
 import com.hapticks.app.ui.components.DonateUrls
 import com.hapticks.app.ui.components.FloatingBottomBar
 import com.hapticks.app.ui.components.LaunchDonateDialog
+import com.hapticks.app.ui.components.PetalAlertDialog
 import com.hapticks.app.ui.predictive.PetalStackHost
 import com.hapticks.app.ui.screens.AppExclusionsScreen
 import com.hapticks.app.ui.screens.CustomFontScreen
@@ -116,6 +120,15 @@ class MainActivity : ComponentActivity() {
                     var donateWebViewTitle by rememberSaveable { mutableStateOf("Donate") }
                     var exploreAppsUrl by rememberSaveable { mutableStateOf("https://hariprabhu.vercel.app/") }
                     var exploreAppsTitle by rememberSaveable { mutableStateOf("Explore More Apps") }
+                    var showAccessibilityDisclosure by rememberSaveable { mutableStateOf(false) }
+
+                    fun requestAccessibilitySettings() {
+                        if (AppFeatures.isPlayStore) {
+                            showAccessibilityDisclosure = true
+                        } else {
+                            openAccessibilitySettings()
+                        }
+                    }
 
                     // Hoisted scroll state — persists when navigating into and back from features
                     val homeScrollState = rememberScrollState()
@@ -195,6 +208,23 @@ class MainActivity : ComponentActivity() {
                         )
                     }
 
+                    if (AppFeatures.isPlayStore && showAccessibilityDisclosure) {
+                        PetalAlertDialog(
+                            onDismissRequest = { showAccessibilityDisclosure = false },
+                            title = stringResource(R.string.accessibility_disclosure_title),
+                            message = stringResource(R.string.accessibility_disclosure_body),
+                            icon = Icons.Rounded.AccessibilityNew,
+                            confirmText = stringResource(R.string.accessibility_disclosure_accept),
+                            onConfirm = {
+                                showAccessibilityDisclosure = false
+                                openAccessibilitySettings()
+                            },
+                            dismissText = stringResource(R.string.accessibility_disclosure_decline),
+                            onDismiss = { showAccessibilityDisclosure = false },
+                            dismissible = false,
+                        )
+                    }
+
                     Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                         PetalStackHost(
                             stack = routes,
@@ -222,7 +252,7 @@ class MainActivity : ComponentActivity() {
                                                 onOpenNotificationHaptics = { push(Route.NOTIFICATION_HAPTICS) },
                                                 onOpenKeyboardHaptics = { push(Route.KEYBOARD_HAPTICS) },
                                                 onOpenMusicHaptics = { push(Route.MUSIC_HAPTICS) },
-                                                onOpenAccessibilitySettings = ::openAccessibilitySettings,
+                                                onOpenAccessibilitySettings = ::requestAccessibilitySettings,
                                             )
                                 Route.SETTINGS ->
                                             SettingsScreen(
