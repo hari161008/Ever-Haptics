@@ -3,6 +3,14 @@ Copyright (c) 2026 Hari Prabhu
 
 This project is licensed under the GNU General Public License v3.0 or later (see LICENSE).
 
+Additional Permission under GNU GPLv3 Section 7 (Linking Exception):
+As a special exception, the copyright holder (Hari Prabhu) gives permission to link
+the code of this project with the Google Play Billing Library (com.android.billingclient)
+and to distribute the resulting combined work for the Google Play (`play`) build flavor,
+provided that you otherwise comply with the GNU General Public License v3.0 or later
+for all code covered by this license. If you modify this project, you may extend this
+exception to your version of the project, but you are not obligated to do so.
+
 --------------------------------------------------------------------------------
 Third-Party Fonts and Licenses
 --------------------------------------------------------------------------------

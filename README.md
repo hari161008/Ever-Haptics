@@ -174,3 +174,12 @@ All built-in fonts below are licensed under the **SIL Open Font License, Version
 ┈➤ [Black Ops One](https://fonts.google.com/specimen/Black+Ops+One)<br><br>
 ┈➤ [Grenze Gotisch](https://fonts.google.com/specimen/Grenze+Gotisch)<br><br>
 ┈➤ [VT323](https://fonts.google.com/specimen/VT323)
+
+---
+
+# License
+
+This project is licensed under the **GNU General Public License v3.0 or later** (see [LICENSE](LICENSE) and [NOTICE](NOTICE)).
+
+**Additional Permission under GNU GPLv3 Section 7 (Linking Exception):**  
+As a special exception, the copyright holder (Hari Prabhu) grants permission to link the code of this project with the **Google Play Billing Library** (`com.android.billingclient`) and distribute the resulting combined work for the Google Play (`play`) build flavor, provided all other terms of the GNU General Public License v3.0 or later are met.
