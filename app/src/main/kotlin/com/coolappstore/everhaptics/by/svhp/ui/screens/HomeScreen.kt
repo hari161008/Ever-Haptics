@@ -209,7 +209,7 @@ private fun HomeHeader() {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
-            text = "v7.1.0",
+            text = "v8.0.0",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
         )

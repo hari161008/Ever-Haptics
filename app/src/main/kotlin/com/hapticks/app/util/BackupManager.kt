@@ -81,7 +81,7 @@ object BackupManager {
         return set
     }
 
-    fun createBackupJson(settings: HapticsSettings, appVersion: String = "7.1.0"): String {
+    fun createBackupJson(settings: HapticsSettings, appVersion: String = "8.0.0"): String {
         val root = JSONObject()
         root.put("appName", "Ever Haptics")
         root.put("backupVersion", BACKUP_VERSION)
@@ -376,7 +376,7 @@ object BackupManager {
     fun inspectBackup(jsonString: String): BackupInfo? {
         return try {
             val root = JSONObject(jsonString)
-            val appVersion = root.optString("appVersion", "7.1.0")
+            val appVersion = root.optString("appVersion", "8.0.0")
             val timestamp = root.optLong("timestamp", System.currentTimeMillis())
             val formattedDate = SimpleDateFormat("MMM dd, yyyy HH:mm", Locale.getDefault()).format(Date(timestamp))
             val settings = parseBackupJson(jsonString) ?: return null

@@ -5,11 +5,11 @@ plugins {
 }
 
 fun getVersionName(): String {
-    return (System.getenv("GITHUB_REF_NAME") ?: "7.1.0").removePrefix("v")
+    return (System.getenv("GITHUB_REF_NAME") ?: "8.0.0").removePrefix("v")
 }
 
 fun getVersionCode(): Int {
-    return System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 9
+    return System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 10
 }
 
 android {
@@ -43,7 +43,7 @@ android {
         create("play") {
             dimension = "distribution"
             applicationId = "com.everlasting.projects.ever.haptics.by.svhp"
-            versionCode = 13
+            versionCode = 14
         }
     }
 
